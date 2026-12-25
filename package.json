@@ -1,0 +1,36 @@
+{
+  "name": "cainiao-refund-return-desk",
+  "version": "0.1.0",
+  "description": "菜鸟销退单独立工作台",
+  "author": "五成电子商务集团",
+  "private": true,
+  "type": "module",
+  "main": "src/main/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "test": "node --test tests/*.test.mjs",
+    "fixture": "node scripts/make-fixtures.mjs",
+    "pack:win": "electron-builder --win portable --x64 --publish never",
+    "pack:linux": "electron-builder --linux AppImage --x64 --publish never"
+  },
+  "dependencies": {
+    "playwright": "1.61.0",
+    "sql.js": "1.13.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "electron": "44.7.0",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "com.wucheng.cainiao.refundreturn",
+    "productName": "菜鸟销退单工作台",
+    "artifactName": "Cainiao-Refund-Return-Desk-${version}-${arch}.${ext}",
+    "directories": { "output": "../../outputs/refund-return-desktop" },
+    "files": ["src/**/*", "package.json"],
+    "asarUnpack": ["node_modules/sql.js/dist/sql-wasm.wasm"],
+    "win": { "target": "portable", "signAndEditExecutable": false },
+    "linux": { "target": ["AppImage"], "category": "Office" }
+  }
+}
