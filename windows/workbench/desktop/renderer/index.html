@@ -26,19 +26,33 @@
   <div class="lt-loading__note">正在为您连接电商经营所需的业务能力</div>
 </div>
   <main class="shell">
-    <header class="hero">
-      <nav class="view-tabs" aria-label="页面导航">
-        <button class="view-tab active" type="button" data-view="dashboard" aria-current="page">运行概览</button>
-        <button class="view-tab" type="button" data-view="inventory">商品库存</button>
-        <button class="view-tab" type="button" data-view="sales">销售趋势</button>
-        <button class="view-tab hidden" type="button" data-view="refund" id="openRefundDesk">销退单</button>
-        <button class="view-tab" type="button" data-view="settings">云仓设置</button>
-      </nav>
-      <div class="hero-actions" aria-label="窗口操作">
+    <header class="hero" id="workspaceHeader">
+      <div class="workspace-nav">
+        <button class="btn hidden" type="button" id="workspaceHome" data-open-view="home">← 返回入口</button>
+        <nav class="view-tabs" aria-label="云仓同步导航">
+          <button class="view-tab active" type="button" data-view="dashboard" aria-current="page">运行概览</button>
+          <button class="view-tab" type="button" data-view="inventory">商品库存</button>
+          <button class="view-tab" type="button" data-view="sales">销售趋势</button>
+          <button class="view-tab" type="button" data-view="settings">云仓设置</button>
+        </nav>
+      </div>
+      <div class="hero-actions" id="warehouseActions" aria-label="窗口操作">
         <button class="btn" id="openWebHeader" type="button" title="在默认浏览器中打开，与 APP 使用同一份云仓数据">打开网页版 ↗</button>
         <button class="btn" id="backHome" type="button">关闭云仓窗口</button>
       </div>
     </header>
+    <section class="workspace-entry hidden" data-view-panel="home" aria-label="功能入口">
+      <button class="workspace-choice" id="openWarehouse" type="button" data-open-view="dashboard">
+        <strong>菜鸟云仓同步</strong>
+        <span>库存、销售趋势与同步设置</span>
+        <span class="workspace-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="workspace-choice" id="openRefundDesk" type="button" data-open-view="refund">
+        <strong>销退单</strong>
+        <span>销退单库、物流与追赔</span>
+        <span class="workspace-arrow" aria-hidden="true">→</span>
+      </button>
+    </section>
     <div class="hidden" data-view-panel="refund" id="refundDeskPanel">
       <p id="refundDeskStatus" role="status"></p>
     </div>

@@ -587,7 +587,6 @@ function updateRefundDeskView() {
 }
 
 if (hasRefundDesk) {
-  byId('openRefundDesk').classList.remove('hidden');
   const layout = new ResizeObserver(() => {
     if (currentWarehouseView === 'refund') updateRefundDeskView();
   });
@@ -598,11 +597,18 @@ if (hasRefundDesk) {
 }
 
 function navigateView(view) {
-  if (!['dashboard', 'inventory', 'sales', 'settings', 'refund'].includes(view) || (view === 'refund' && !hasRefundDesk)) return;
+  if (!['dashboard', 'inventory', 'sales', 'settings', 'home', 'refund'].includes(view)) return;
+  const isHome = view === 'home';
+  const isRefund = view === 'refund';
+  if ((isHome || isRefund) && !hasRefundDesk) return;
   if (byId('aiCredentialToken')) byId('aiCredentialToken').value = '';
   const wasRefund = currentWarehouseView === 'refund';
   currentWarehouseView = view;
-  document.body.classList.toggle('refund-view-active', view === 'refund');
+  document.body.classList.toggle('refund-view-active', isRefund);
+  byId('workspaceHeader').classList.toggle('hidden', isHome);
+  byId('workspaceHome').classList.toggle('hidden', !hasRefundDesk || isHome);
+  byId('warehouseActions').classList.toggle('hidden', isRefund);
+  document.querySelector('.view-tabs').classList.toggle('hidden', isRefund);
   document.querySelectorAll('.view-tab').forEach(item => {
     const active = item.dataset.view === view;
     item.classList.toggle('active', active);
@@ -610,12 +616,9 @@ function navigateView(view) {
     else item.removeAttribute('aria-current');
   });
   document.querySelectorAll('[data-view-panel]').forEach(panel => panel.classList.toggle('hidden', panel.dataset.viewPanel !== view));
-  document.querySelector('.view-tabs').classList.remove('hidden');
-  if (view === 'refund') {
-    window.scrollTo(0, 0);
-    byId('refundDeskStatus').textContent = '正在读取销退单…';
-  }
-  if (wasRefund || view === 'refund') updateRefundDeskView();
+  window.scrollTo(0, 0);
+  if (isRefund) byId('refundDeskStatus').textContent = '正在读取销退单…';
+  if (wasRefund || isRefund) updateRefundDeskView();
   if (view !== 'settings') hideAllSecrets();
   if (view === 'inventory') loadInventory();
   if (view === 'sales') {
@@ -810,7 +813,7 @@ window.addEventListener("resize", () => {
 });
 // Select the business page before any account or remote-service initialization.
 // A failed initialization must never reveal a second launcher homepage.
-navigateView(location.hash === '#inventory' ? 'inventory' : 'dashboard');
+navigateView(location.hash === '#inventory' ? 'inventory' : hasRefundDesk ? 'home' : 'dashboard');
 load().catch((error) => appendLog({ line: `初始化失败：${error.message}` })).finally(() => byId("warehouseLoading")?.remove());
 
 // Credential management is available only through the authenticated local UI.

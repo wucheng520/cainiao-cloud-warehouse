@@ -33,7 +33,10 @@ try {
   await page.waitForFunction(() => !!window.inventoryApp);
   await page.waitForLoadState('domcontentloaded');
   await page.locator('#warehouseLoading').waitFor({state:'detached'});
+  assert.equal(await page.locator('[data-view-panel="home"]').isVisible(), !managed);
   if (!managed) {
+    await page.locator('#openWarehouse').click();
+    await page.locator('[data-view-panel="dashboard"]').waitFor({state:'visible'});
     await app.evaluate(({shell}) => { globalThis.openedWebUrl=''; shell.openExternal=async url=>{globalThis.openedWebUrl=url;}; });
     await page.locator('#openWebHeader').click();
     await page.locator('#openWebHeader').waitFor({state:'visible'});
@@ -48,8 +51,7 @@ try {
   assert.equal(Boolean(state.nextScheduledRun), false);
   assert.equal(Boolean(state.nextMonthlyScheduledRun), false);
   const views = ['dashboard', 'inventory', 'sales', 'settings'];
-  assert.deepEqual(await page.locator('.view-tab:visible').evaluateAll(nodes => nodes.map(n => n.dataset.view)),
-    managed ? views : ['dashboard', 'inventory', 'sales', 'refund', 'settings']);
+  assert.deepEqual(await page.locator('.view-tab:visible').evaluateAll(nodes => nodes.map(n => n.dataset.view)), views);
   assert.equal(await page.locator('.hero h1, .hero-logo, .hero .subtitle').count(), 0);
   if (!managed && process.platform === 'win32') {
     assert.equal(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isMaximized()), true);
@@ -59,10 +61,11 @@ try {
     await page.locator(`[data-view-panel="${view}"]`).waitFor({state: 'visible'});
     if (!managed) assert.doesNotMatch(await page.locator('body').innerText(), /工作台|Tailscale|主服务器|员工/, view);
   }
-  assert.equal(await page.locator('#openRefundDesk').isVisible(), !managed);
   if (!managed) {
+    await page.locator('#workspaceHome').click();
     await page.locator('#openRefundDesk').click();
-    await page.locator('#openRefundDesk[aria-current="page"]').waitFor({state:'visible'});
+    await page.waitForFunction(() => !document.querySelector('#refundDeskPanel').classList.contains('hidden'));
+    assert.equal(await page.locator('.view-tabs').isVisible(), false);
     const refund = await app.evaluate(async ({webContents, BrowserWindow}) => {
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline) {
@@ -80,17 +83,22 @@ try {
     assert.equal(refund.bootstrap.appInfo.dataDir, path.join(profile, 'refund-returns'));
     assert.equal(refund.bootstrap.automation.running, false);
     assert.deepEqual(refund.rows, []);
+    await page.locator('#workspaceHome').click();
+    await page.locator('#openWarehouse').click();
     await page.locator('.view-tab[data-view="inventory"]').click();
     await page.locator('[data-view-panel="inventory"]').waitFor({state:'visible'});
     const isRefundVisible = () => app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]
       .contentView.children.find(child => child.webContents?.getURL().includes('/refund-return/')).getVisible());
     assert.equal(await isRefundVisible(), false);
+    await page.locator('#workspaceHome').click();
     await page.locator('#openRefundDesk').click();
-    await page.locator('#openRefundDesk[aria-current="page"]').waitFor({state:'visible'});
+    await page.waitForFunction(() => !document.querySelector('#refundDeskPanel').classList.contains('hidden'));
     await page.waitForFunction(() => document.querySelector('#refundDeskStatus').textContent === '');
     assert.equal(await isRefundVisible(), true);
     assert.deepEqual(await app.evaluate(({webContents}) => webContents.getAllWebContents()
       .filter(contents => contents.getURL().includes('/refund-return/')).map(contents => contents.id)), [refund.id]);
+    await page.locator('#workspaceHome').click();
+    await page.locator('#openWarehouse').click();
     await page.locator('.view-tab[data-view="settings"]').click();
   }
   assert.equal(await page.locator('[data-managed-only]').isVisible(), managed);
@@ -137,7 +145,7 @@ try {
   await page.locator('[data-inventory-filter="replenish"]').click();
   await page.locator('#inventoryGrid').getByText('DEMO-LOW', {exact: true}).waitFor();
   assert.equal(await page.locator('#inventoryGrid .replenishment-quantity').textContent(), '6');
-  assert.equal(await page.locator('#inventoryGrid').getByText('DEMO-OK', {exact: true}).count(), 0);
+  await page.locator('#inventoryGrid').getByText('DEMO-OK', {exact: true}).waitFor({state:'detached'});
 
   assert.equal(await page.locator('[data-view="attendance"]').count(), 0);
   assert.deepEqual(errors, []);
