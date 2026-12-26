@@ -205,3 +205,57 @@ test('fnOS gateway socket cleanup refuses live or foreign files and removes only
  await assert.rejects(third.start(),/not a socket/);
  assert.equal(await readFile(socket,'utf8'),'do-not-remove');
 });
+test('refund desk uses gateway login only and keeps import and writes under the same session', {timeout:30000}, async t => {
+ const root=await mkdtemp(join(tmpdir(),'nas-refund-gateway-')),socket=socketPath(root,'refund');
+ const {createNasRefundDesk}=await import('../nas/refund/service.mjs');
+ const refundDesk=await createNasRefundDesk({
+  dataDir:join(root,'refunds'),version:'test',credentials:()=>null,pauseAutoSync:true,
+  createAutomation:()=>({isRunning:()=>false,run:()=>{throw Error('browser must remain idle');},stop(){}})
+ });
+ const runtime={identity:{datasetId:'refund-dataset',version:'test'},dispatch:async()=>null,sanitizeRefundError:String};
+ const gateway=createNasGateway({runtime,refundDesk,root,port:0,apiPort:0,browserPasswordRequired:false,gatewayPrefix:prefix,gatewaySocket:socket});
+ await gateway.start();
+ t.after(async()=>{await gateway.stop();refundDesk.close();await rm(root,{recursive:true,force:true});});
+
+ const member={'x-trim-userid':'2001','x-trim-isadmin':'false',origin};
+ const refundPath=prefix+'/refund/renderer/index.html';
+ const operation=prefix+'/api/v1/refund/';
+ assert.equal((await request(socket,refundPath)).status,401);
+ assert.equal((await request(socket,operation+'listReturns',{headers:member})).status,401);
+ const page=await request(socket,refundPath,{headers:member});
+ assert.equal(page.status,200);
+ assert.match(page.text,/src="\.\.\/\.\.\/gateway-bootstrap\.js"/);
+ assert.ok(page.text.indexOf('nas-adapter.js')<page.text.indexOf('type="module"'));
+ const headers={...member,cookie:page.headers['set-cookie'][0].split(';')[0]};
+ assert.equal((await request(socket,prefix+'/refund/shared/waybill-merge.mjs',{headers})).status,200);
+ assert.equal((await request(socket,prefix+'/refund/shared/policy.mjs',{headers})).status,200);
+ assert.match((await request(socket,prefix+'/gateway-bootstrap.js',{headers})).text,/__CAINIAO_REFUND_AVAILABLE__=true/);
+ assert.equal((await fetch(gateway.address+'/api/v1/refund/listReturns')).status,401);
+ assert.equal((await fetch(gateway.apiAddress+'/api/v1/refund/listReturns')).status,404);
+ assert.equal((await request(socket,operation+'getReturn?id=bad',{headers})).status,400);
+ assert.equal((await request(socket,operation+'listReturns',{headers:{...headers,'x-trim-userid':'2002'}})).status,401);
+ const boot=json(await request(socket,operation+'bootstrap',{headers})).value;
+ assert.equal(boot.settings.scheduleEnabled,false);
+ assert.equal(boot.automation.running,false);
+ assert.equal(Object.hasOwn(boot.appInfo,'dataDir'),false);
+ const {csrf}=json(await request(socket,prefix+'/api/v1/session',{headers}));
+ const post=(name,body,token=csrf)=>request(socket,operation+name,{method:'POST',headers:{...headers,'content-type':'application/json','x-csrf-token':token},body});
+ const cursor=json(await request(socket,operation+'events',{headers})).value.cursor;
+ const {default:xlsx}=await import('xlsx');
+ const book=xlsx.utils.book_new();
+ xlsx.utils.book_append_sheet(book,xlsx.utils.aoa_to_sheet([
+  ['退货入库单号','退货入库仓','状态','原发货单','创建时间'],
+  ['菜鸟：FB1234567890123456','上海仓','已入库','菜鸟：FB0000000000000001',String(new Date().getFullYear())+'-01-02 10:00:00']
+ ]),'业务');
+ const file={kind:'returns',filename:'returns.xlsx',base64:xlsx.write(book,{type:'buffer',bookType:'xlsx'}).toString('base64')};
+ assert.equal((await post('importFile',file,'wrong')).status,403);
+ assert.equal((await post('importFile',{...file,filename:'../returns.xlsx'})).status,400);
+ const imported=await post('importFile',file);
+ assert.equal(imported.status,200,imported.text);
+ assert.equal(json(imported).value.stats.inserted,1);
+ const listing=json(await request(socket,operation+'listReturns',{headers})).value;
+ assert.equal(listing[0].菜鸟单号,'FB1234567890123456');
+ const news=json(await request(socket,operation+'events?cursor='+cursor,{headers})).value;
+ assert.equal(news.events[0].type,'data:changed');
+ assert.equal(json(await request(socket,operation+'dashboard',{headers})).value.total,1);
+});
