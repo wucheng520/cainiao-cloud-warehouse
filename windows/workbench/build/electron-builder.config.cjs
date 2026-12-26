@@ -6,7 +6,7 @@ function preparedChannel() {
   try {
     return JSON.parse(fs.readFileSync(path.resolve("build", "private", "build-info.json"), "utf8")).channel;
   } catch {
-    return process.env.CAINIAO_INTERNAL_UPDATE_TOKEN ? "release" : "development";
+    return "development";
   }
 }
 
@@ -16,16 +16,9 @@ module.exports = {
   appId: "com.wucheng.cainiao.warehouse",
   executableName: "CainiaoWarehouse",
   productName: branding.productName,
-  publish: [{
-    provider: "github",
-    owner: "907609732",
-    repo: "cainiao-inventory",
-    private: false,
-    releaseType: "release"
-  }],
   artifactName: `CainiaoWarehouse${branding.artifactMarker}-Setup-\${version}-\${arch}.\${ext}`,
   directories: {
-    output: "dist",
+    output: path.resolve("../../.local/dist/desktop"),
     buildResources: "build"
   },
   files: [
@@ -41,7 +34,6 @@ module.exports = {
     "package.json"
   ],
   extraResources: [
-    { from: "build/private/update-token.txt", to: "update-token.txt" },
     { from: "build/private/build-info.json", to: "build-info.json" }
   ],
   asar: true,
@@ -51,6 +43,13 @@ module.exports = {
     target: [
       { target: "nsis", arch: ["x64"] }
     ]
+  },
+  mac: {
+    icon: "desktop/assets/lingtu-icon.png",
+    category: "public.app-category.business",
+    target: "dmg",
+    identity: null,
+    artifactName: "CainiaoWarehouse-${version}-mac-${arch}.${ext}"
   },
   nsis: {
     include: "build/local-web.nsh",

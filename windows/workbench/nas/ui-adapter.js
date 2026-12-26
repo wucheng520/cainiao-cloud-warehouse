@@ -9,8 +9,8 @@
     if (api) {
       const links = {
         openWebsite: 'https://lttlt.top',
-        openRepository: 'https://github.com/907609732/cainiao-inventory',
-        openReleaseNotes: 'https://github.com/907609732/cainiao-inventory/releases',
+        openRepository: 'https://github.com/wucheng520/cainiao-cloud-warehouse',
+        openReleaseNotes: 'https://github.com/wucheng520/cainiao-cloud-warehouse/actions',
       };
       for (const [method,url] of Object.entries(links)) api[method] = async () => {
         window.open(url,'_blank','noopener,noreferrer'); return {opened:true};

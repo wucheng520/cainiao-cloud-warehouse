@@ -1,6 +1,6 @@
 export const EXTERNAL_LINKS = Object.freeze({
-  repository: "https://github.com/907609732/cainiao-inventory",
-  releases: "https://github.com/907609732/cainiao-inventory/releases",
+  repository: "https://github.com/wucheng520/cainiao-cloud-warehouse",
+  releases: "https://github.com/wucheng520/cainiao-cloud-warehouse/actions",
   website: "https://lttlt.top"
 });
 

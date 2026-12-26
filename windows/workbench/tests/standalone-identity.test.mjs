@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 test('external clients identify standalone cloud as a separate application', () => {
   const value=createRuntimeCapabilities({version:'0.9.5',packaged:true,executable:'CainiaoWarehouse.exe'});
   assert.equal(value.application.name,'cainiao-cloud-warehouse');
-  assert.equal(value.application.source.repository,'https://github.com/907609732/cainiao-inventory');
+  assert.equal(value.application.source.repository,'https://github.com/wucheng520/cainiao-cloud-warehouse');
 });
 test('standalone installer cannot use workbench installation identity or folder', () => {
   const config = require('../build/electron-builder.config.cjs');

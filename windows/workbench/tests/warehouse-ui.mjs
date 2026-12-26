@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {_electron} from 'playwright';
 import {EXTERNAL_LINKS} from '../desktop/shared/external-links.mjs';
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cainiao-current-ui-'));
+const profile = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cainiao-current-ui-')));
 const workspace = path.join(profile, 'workspace');
 const data = path.join(workspace, 'data');
 const managed = process.env.WAREHOUSE_TEST_MANAGED === '1';
@@ -24,7 +24,7 @@ fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify({runtimeMod
 let app;
 const packagedExecutable = process.env.WAREHOUSE_TEST_EXE ? path.resolve(process.env.WAREHOUSE_TEST_EXE) : '';
 try {
-  app = await _electron.launch({executablePath: packagedExecutable || path.resolve('node_modules/electron/dist/electron.exe'),
+  app = await _electron.launch({executablePath: packagedExecutable || undefined,
     args: [...(packagedExecutable ? [] : ['.']), '--user-data-dir=' + profile, ...(managed ? ['--managed-module=warehouse'] : [])], env});
   const page = await app.firstWindow();
   const errors = [];
@@ -86,6 +86,19 @@ try {
     }
   }
   await page.evaluate(() => window.inventoryApp.getInventory());
+  await page.locator('.view-tab[data-view="inventory"]').click();
+  await page.evaluate(() => applyInventoryReport({
+    available: true, skuCount: 2, totalQuantity: 12,
+    items: [
+      {sku: 'DEMO-LOW', name: '补货测试', quantity: 2, near30DaysSales: 8, stockAlert: {level: 'critical', label: '不足'}},
+      {sku: 'DEMO-OK', name: '充足测试', quantity: 10, near30DaysSales: 3, stockAlert: {level: 'ok', label: '正常'}}
+    ]
+  }));
+  await page.locator('[data-inventory-filter="replenish"]').click();
+  await page.locator('#inventoryGrid').getByText('DEMO-LOW', {exact: true}).waitFor();
+  assert.equal(await page.locator('#inventoryGrid .replenishment-quantity').textContent(), '6');
+  assert.equal(await page.locator('#inventoryGrid').getByText('DEMO-OK', {exact: true}).count(), 0);
+
   assert.equal(await page.locator('[data-view="attendance"]').count(), 0);
   assert.deepEqual(errors, []);
   const version = await app.evaluate(({app}) => app.getVersion());

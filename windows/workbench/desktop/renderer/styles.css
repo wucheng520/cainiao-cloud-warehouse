@@ -108,6 +108,7 @@ legend { padding: 0 8px; font-weight: 700; color: var(--lt-ink); }
 .inventory-filter { margin: 0 0 12px; }
 .inventory-filter-button { padding: 8px 13px; border-radius: var(--lt-radius-panel); color: var(--lt-muted); }
 .inventory-filter-button.active { color: white; border-color: var(--lt-ink); background: var(--lt-ink); }
+.replenishment-quantity { color: var(--lt-brand-strong); }
 .inventory-message, .inventory-note { margin: 10px 0 14px; color: var(--lt-muted); font-size: 13px; line-height: 1.6; }
 .inventory-note { margin: 14px 0 0; }
 .inventory-grid { min-height: 240px; }

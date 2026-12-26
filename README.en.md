@@ -1,5 +1,7 @@
 # Cainiao Cloud Warehouse
 
+[Private builds for Windows, macOS and fnOS](docs/standalone-app.md)
+
 [简体中文（默认）](README.md) | **English**
 
 [**Releases · Downloads**](https://github.com/907609732/cainiao-inventory/releases)

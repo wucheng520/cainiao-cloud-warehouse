@@ -1,6 +1,6 @@
 services:
   warehouse:
-    image: cainiao-warehouse:0.10.17
+    image: cainiao-warehouse:0.10.18
     pull_policy: never
     container_name: cainiao-warehouse
     restart: unless-stopped
@@ -14,7 +14,7 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,nodev,mode=1777,size=512m
     ports:
-      - "18761:18761"
+      - "127.0.0.1:18761:18761"
       - "127.0.0.1:18762:18762"
     environment:
       CAINIAO_DATA_DIR: /data
