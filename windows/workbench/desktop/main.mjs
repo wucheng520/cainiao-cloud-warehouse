@@ -100,6 +100,8 @@ const singleInstance = headlessMode || app.requestSingleInstanceLock();
 if (!singleInstance) app.quit();
 
 let mainWindow = null;
+let refundDesk;
+let refundDeskOpening;
 let runningChild = null;
 let dateExceptionSending = false;
 let dateExceptionService;
@@ -1112,6 +1114,22 @@ registerOperation('local-access:revoke',async(event,payload={})=>{
  publish('settings:refresh');return {revoked:true};
 });
 
+ipcMain.handle('warehouse:open-refund-desk', async event => {
+  if (workbenchManaged || event.sender !== mainWindow?.webContents ||
+      event.senderFrame !== mainWindow.webContents.mainFrame) {
+    throw new Error('销退单工作台只能从菜鸟云仓桌面版打开');
+  }
+  if (!refundDeskOpening) {
+    const dataDir = process.env.REFUND_RETURN_DATA_DIR || path.join(app.getPath('userData'), 'refund-returns');
+    refundDeskOpening = import('./refund-return/src/main/main.mjs')
+      .then(({ createRefundDesk }) => createRefundDesk({ dataDir, electronPath: process.execPath, version: componentVersion }))
+      .then(desk => { refundDesk = desk; return desk; })
+      .catch(error => { refundDeskOpening = undefined; throw error; });
+  }
+  const desk = await refundDeskOpening;
+  if (mainWindow && !mainWindow.isDestroyed()) desk.open(mainWindow);
+});
+
 registerOperation("settings:get", async () => publicSettings());
 registerOperation("branding:get", () => currentBranding());
 registerOperation("app:about", () => ({ version: componentVersion, build: readBuildInfo(), changelog: workbenchManaged ? CHANGELOG : STANDALONE_CHANGELOG }));
@@ -1424,6 +1442,8 @@ app.on("before-quit", event => {
     }).catch(error=>{shutdownPromise=null;appendLog('退出清理未完成：'+sanitizeDiagnosticText(error.message),'error');});
     return;
   }
+  refundDesk?.close();
+  refundDesk = undefined;
   cloudControl?.close();
   warehouseAgent?.close();
   warehouseAgent=null;

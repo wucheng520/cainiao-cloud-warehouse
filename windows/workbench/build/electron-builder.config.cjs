@@ -24,6 +24,7 @@ module.exports = {
   files: [
     "desktop/**/*",
     "!desktop/launcher/**/*",
+    "!desktop/refund-return/tests/**/*",
     "!desktop/workbench-client/**/*",
     "!desktop/workbench-migration/**/*",
     "!desktop/workbench/{gateway,server,store,manifest,policy}.mjs",
@@ -37,6 +38,7 @@ module.exports = {
     { from: "build/private/build-info.json", to: "build-info.json" }
   ],
   asar: true,
+  asarUnpack: ["node_modules/sql.js/dist/sql-wasm.wasm"],
   npmRebuild: false,
   win: {
     icon: "desktop/assets/lingtu-icon.png",

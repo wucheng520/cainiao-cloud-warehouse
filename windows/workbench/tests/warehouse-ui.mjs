@@ -13,6 +13,7 @@ const managed = process.env.WAREHOUSE_TEST_MANAGED === '1';
 fs.mkdirSync(data, {recursive: true});
 const env = {...process.env, CAINIAO_APP_DATA_DIR: workspace, ERP_DATA_DIR: data,
   LINGTU_REGISTRY_PATH: path.join(profile, 'registry.json'), LINGTU_ISOLATED_TEST: '1',
+  REFUND_RETURN_DATA_DIR: path.join(profile, 'refund-returns'), REFUND_RETURN_PAUSE_AUTO_SYNC: '1',
   LINGTU_MANAGED_MODULE: managed ? '1' : '0', LINGTU_TEST_LEDGER: '1', LINGTU_BUSINESS_ONLY: '1'};
 delete env.ELECTRON_RUN_AS_NODE;
 const initialized = spawnSync(process.execPath, ['--input-type=module', '-e',
@@ -52,6 +53,27 @@ try {
     await page.locator(`.view-tab[data-view="${view}"]`).click();
     await page.locator(`[data-view-panel="${view}"]`).waitFor({state: 'visible'});
     if (!managed) assert.doesNotMatch(await page.locator('body').innerText(), /工作台|Tailscale|主服务器|员工/, view);
+  }
+  assert.equal(await page.locator('#openRefundDesk').isVisible(), !managed);
+  if (!managed) {
+    const opened = app.waitForEvent('window');
+    await page.locator('#openRefundDesk').click();
+    const refundDesk = await opened;
+    await refundDesk.waitForFunction(() => !!window.refundDesk);
+    const bootstrap = await refundDesk.evaluate(() => window.refundDesk.bootstrap());
+    assert.equal(bootstrap.appInfo.dataDir, path.join(profile, 'refund-returns'));
+    assert.equal(bootstrap.automation.running, false);
+    assert.deepEqual(await refundDesk.evaluate(() => window.refundDesk.listReturns()), []);
+    await page.locator('#openRefundDesk').click();
+    assert.equal(app.windows().filter(window => window.url().includes('/refund-return/')).length, 1);
+    const closed = refundDesk.waitForEvent('close');
+    await app.evaluate(({BrowserWindow}) => {
+      BrowserWindow.getAllWindows().find(window => window.getTitle().includes('销退单工作台')).close();
+    });
+    await closed;
+    await page.locator('.view-tab[data-view="inventory"]').click();
+    await page.locator('[data-view-panel="inventory"]').waitFor({state:'visible'});
+    await page.locator('.view-tab[data-view="settings"]').click();
   }
   assert.equal(await page.locator('[data-managed-only]').isVisible(), managed);
   assert.equal(await page.locator('#featureHelpSettings, #featureHelpDialog, #featureManualButton').count(), 0);
