@@ -25,10 +25,10 @@ test('reload resumes cookie; secrets never requested and blanks preserve proxy',
 test('events deliver callbacks and schedule polling',async()=>{const f=fixture({events:[{type:'inventory:state',data:{running:true}}]});let value;f.window.inventoryApp.onState(v=>value=v);await f.window.inventoryApp.getState();await new Promise(r=>setImmediate(r));assert.equal(value.running,true);assert.ok(f.timers.length);});
 test('offline startup rejects with visible recovery guidance and never retries writes',async()=>{const f=fixture({fail:true});await assert.rejects(f.window.inventoryApp.runNow(),/offline/);await new Promise(r=>setImmediate(r));assert.match(f.banners[0].textContent,/重新|打开/);assert.equal(f.calls.filter(c=>String(c[0]).includes('/runNow')).length,0);});
 
-test('browser exposes every preload method and credential controls',async()=>{
+test('browser exposes the shared preload methods and excludes the desktop-only refund desk',async()=>{
  const f=fixture();
  const preload=await readFile(new URL('../desktop/preload.cjs',import.meta.url),'utf8');
- for(const match of preload.matchAll(/^  (\w+):/gm)) assert.equal(typeof f.window.inventoryApp[match[1]],'function',match[1]);
+ for(const [,name] of preload.matchAll(/^  (\w+):/gm)) assert.equal(typeof f.window.inventoryApp[name],name==='openRefundDesk'?'undefined':'function',name);
  for(const name of ['getLocalAccess','createAiCredential','revokeAiCredential','openWeb']) assert.equal(typeof f.window.inventoryApp[name],'function');
 });
 test('explicit secret clears are retained; each user action has a distinct idempotency key',async()=>{

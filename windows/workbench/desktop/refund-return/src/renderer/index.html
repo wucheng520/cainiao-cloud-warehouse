@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>菜鸟销退单工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-item active" data-view="returns"><span class="nav-ico">▦</span>销退单库</button>
+        <button class="nav-item" data-view="runs"><span class="nav-ico">↻</span>同步记录</button>
+        <button class="nav-item" data-view="settings"><span class="nav-ico">⚙</span>设置</button>
+      </nav>
+      <div class="top-actions">
+        <div class="account-state" id="accountState"><span class="dot gray"></span><span>登录状态待检查</span></div>
+        <button class="btn primary small" id="topSyncBtn"><span class="sync-ico">↻</span><span>立即同步</span></button>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <section id="view-returns" class="view active">
+        <section class="filter-card">
+          <div class="filter-main">
+            <label class="search-box">
+              <span class="search-ico">⌕</span>
+              <input id="searchInput" placeholder="搜索菜鸟单号、仓储单号、ERP、平台单号、快递单号、店铺">
+            </label>
+            <button class="btn ghost" id="resetFilters">重置</button>
+            <div class="quick-filters" id="quickFilters">
+              <button class="pill-filter active" data-filter="all">全部 <b id="countAll">0</b></button>
+              <button class="pill-filter red" data-filter="compensation">需追赔 <b id="countComp">0</b></button>
+              <button class="pill-filter amber" data-filter="anomaly">仓库异常 <b id="countAnomaly">0</b></button>
+              <button class="pill-filter blue" data-filter="pending">待读物流 <b id="countPending">0</b></button>
+              <button class="pill-filter slate" data-filter="platform">缺平台单号 <b id="countPlatform">0</b></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-scroll" id="tableScroll">
+            <table class="returns-table">
+              <thead>
+                <tr>
+                  <th class="col-order"><input class="header-filter-input" id="orderColumnFilter" placeholder="单号 / ERP / 平台"></th>
+                  <th class="col-time"><select class="header-filter-select" id="ageFilter" aria-label="创建时间 / 追赔时效"><option value="">创建时间/追赔时效</option><option value="red">需追赔</option><option value="green">无需追赔</option><option value="neutral">已豁免</option></select></th>
+                  <th class="col-logistics"><input class="header-filter-input" id="logisticsColumnFilter" placeholder="物流信息：快递 / 运单 / 轨迹"></th>
+                  <th class="col-destination"><select class="header-filter-select" id="warehouseFilter" aria-label="预计退货仓"><option value="">预计退货仓</option><option value="金华云仓">金华云仓</option><option value="上海仓">上海仓</option><option value="杭州仓">杭州仓</option><option value="不确定">不确定</option></select></th>
+                  <th class="col-status"><select class="header-filter-select" id="statusFilter" aria-label="状态"><option value="">状态</option></select></th>
+                  <th class="col-store"><select class="header-filter-select" id="storeFilter" aria-label="线上店铺"><option value="">线上店铺</option></select></th>
+                  <th class="col-buyer"><input class="header-filter-input" id="buyerColumnFilter" placeholder="退货买家信息：姓名 / 电话 / 地址"></th>
+                  <th class="col-type"><select class="header-filter-select" id="typeFilter" aria-label="销退类型"><option value="">销退类型</option></select></th>
+                  <th class="col-qty"><select class="header-filter-select" id="quantityFilter" aria-label="数量"><option value="">数量</option></select></th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="returnsBody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState" hidden>
+              <div class="empty-art"><span class="box-lid"></span><span class="box-body"></span><i class="line l1"></i><i class="line l2"></i></div>
+              <h3>还没有销退单数据</h3>
+              <p>可以先导入菜鸟导出的 Excel，或登录菜鸟后点击“立即同步”。</p>
+              <div class="empty-actions"><button class="btn primary" id="emptyImportBtn">导入今年销退单</button><button class="btn ghost" id="emptyLoginBtn">登录菜鸟</button></div>
+            </div>
+          </div>
+          <div class="table-footer"><span id="tableFootNote">数据保存在本机数据库</span><span>横向滚动可查看全部字段</span></div>
+        </section>
+      </section>
+
+      <section id="view-runs" class="view">
+        <div class="page-heading compact"><div><div class="eyebrow">自动任务与手动操作</div><h1>同步记录</h1><p>每次导出的结果、异常原因和入库数量都会保留在本机。</p></div><button class="btn ghost" id="refreshRunsBtn">刷新记录</button></div>
+        <section class="panel-card">
+          <div class="run-list" id="runList"></div>
+        </section>
+      </section>
+
+      <section id="view-settings" class="view">
+        <div class="page-heading compact"><div><div class="eyebrow">本机设置</div><h1>同步与登录</h1></div></div>
+        <div class="settings-layout">
+          <section class="panel-card settings-card">
+            <div class="card-head"><div class="card-icon blue">时</div><div><h2>每日自动同步</h2><p>按北京时间运行；错过指定时刻后，只要当天尚未成功同步，可以手动补跑。</p></div></div>
+            <div class="form-grid">
+              <label class="field toggle-field"><span>启用每日同步</span><span class="switch"><input type="checkbox" id="scheduleEnabled"><i></i></span></label>
+              <label class="field"><span>每天同步时间（北京时间）</span><input type="time" id="scheduleTime" value="21:00"></label>
+              <label class="field"><span>首次导入年份</span><input type="number" id="initialYear" min="2000" max="2100"></label>
+              <label class="field"><span>追赔天数阈值</span><div class="input-suffix"><input type="number" id="thresholdDays" min="1" max="365"><em>天</em></div></label>
+            </div>
+            <div class="form-note"><strong>追赔口径</strong><span>按创建日期与今天相差的自然日计算；满 <b id="thresholdEcho">15</b> 天标红并显示“需追赔”，未满显示绿色。</span></div>
+          </section>
+
+          <section class="panel-card settings-card">
+            <div class="card-head"><div class="card-icon green">锁</div><div><h2>菜鸟账号</h2><p>账号密码只保存在系统加密存储中，不写入销退单数据库。</p></div></div>
+            <div class="credential-banner" id="credentialBanner"><span class="dot gray"></span><span>正在检查系统安全存储</span></div>
+            <div class="form-grid two">
+              <label class="field"><span>菜鸟账号</span><input id="accountInput" autocomplete="username" placeholder="账号名 / 手机号 / 邮箱"></label>
+              <label class="field"><span>菜鸟密码</span><input id="passwordInput" type="password" autocomplete="current-password" placeholder="清空时不修改已保存密码"></label>
+            </div>
+            <div class="inline-actions"><button class="btn primary" id="saveSettingsBtn">保存设置</button><button class="btn outline" id="openLoginBtn">打开登录窗口</button><button class="btn text danger" id="clearCredentialBtn">清除已保存账号</button></div>
+          </section>
+
+          <section class="panel-card settings-card wide">
+            <div class="card-head"><div class="card-icon slate">库</div><div><h2>数据与迁移</h2><p>原始导出列、标准化字段、匹配结果、当前物流和判断依据都保存在一个 SQLite 数据库。</p></div></div>
+            <div class="info-row"><div><span>版本</span><strong id="appVersion">—</strong></div><div><span>运行平台</span><strong id="appPlatform">—</strong></div><div class="grow"><span>数据目录</span><strong id="dataFolder">—</strong></div><button class="btn ghost" id="openFolderBtn">打开数据文件夹</button></div>
+            <div class="source-import-row"><div><strong>聚水潭退货物流</strong><span>导入聚水潭“售后(退货退款)”导出的 Excel，用于补充退货物流状态、签收和进仓信息。</span></div><button class="btn outline" id="importJstReturnsBtn">导入聚水潭售后表</button></div>
+            <div class="migration-note"><b>迁移到飞牛时</b><span>在 Linux 版指定同一个数据目录，并安装 Chrome 或 Chromium；程序继续使用北京时间 21:00 的调度与相同的浏览器登录配置格式。</span></div>
+          </section>
+
+          <section class="panel-card settings-card wide rule-card">
+            <div class="card-head"><div class="card-icon amber">仓</div><div><h2>退货仓库判断</h2><p>默认仓仅用于预判；一旦读到实际物流，以最终收货网点或最终轨迹修正，并把与原默认仓的冲突标记为异常。</p></div></div>
+            <div class="rule-grid">
+              <div><span class="rule-tag blue">拦截单</span><strong>默认金华云仓</strong><small>物流指向别仓时修正并提示异常</small></div>
+              <div><span class="rule-tag cyan">非申通退货 / 拒签</span><strong>默认上海仓</strong><small>已签收网点或最终轨迹优先</small></div>
+              <div><span class="rule-tag slate">申通客退</span><strong>等待实际物流</strong><small>没有足够证据时显示“不确定”</small></div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="detailDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div><span class="drawer-eyebrow">销退单详情</span><h2 id="drawerTitle">—</h2><div class="drawer-head-status" id="drawerHeadStatus"></div></div>
+      <button class="icon-btn" id="closeDrawer" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <div class="busy-overlay" id="busyOverlay" hidden>
+    <div class="busy-card">
+      <div class="busy-head">
+        <span class="spinner"></span>
+        <div><strong id="busyTitle">正在同步</strong><p id="busyText">请保持程序运行</p></div>
+        <span class="busy-step-count" id="busyStepCount"></span>
+      </div>
+      <div class="busy-progress"><i id="busyProgress"></i></div>
+      <ol class="busy-steps" id="busySteps"></ol>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -791,6 +791,17 @@ async function refreshLocalAccess() {
     row.append(label,revoke); byId('aiCredentialList').append(row);
   }
 }
+const refundDeskButton = byId('openRefundDesk');
+const hasRefundDesk = !managedWarehouse && location.protocol === 'file:' && typeof api.openRefundDesk === 'function';
+if (refundDeskButton && hasRefundDesk) {
+  refundDeskButton.classList.remove('hidden');
+  refundDeskButton.addEventListener('click', async () => {
+    refundDeskButton.disabled = true;
+    try { await api.openRefundDesk(); }
+    catch (error) { window.alert(`打开销退单工作台失败：${error.message}`); }
+    finally { refundDeskButton.disabled = false; }
+  });
+}
 byId('openWebHeader').classList.toggle('hidden', managedWarehouse || location.protocol !== 'file:');
 byId('openWebHeader').addEventListener('click',async()=>{
   const button=byId('openWebHeader'); button.disabled=true;
