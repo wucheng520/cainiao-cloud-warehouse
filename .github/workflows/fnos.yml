@@ -25,7 +25,7 @@ jobs:
       - name: Validate package boundaries and backup restore
         run: |
           node --test tests/nas-package.test.mjs
-          bash -n deploy/fnos/entrypoint.sh deploy/fnos/package/cmd/*
+          for script in deploy/fnos/entrypoint.sh deploy/fnos/package/cmd/*; do bash -n "$script"; done
           TRIM_UID=1000 TRIM_GID=1000 TRIM_PKGVAR=/tmp/cainiao-warehouse TRIM_APPDEST=/tmp/cainiao-target docker compose -f deploy/fnos/package/app/docker/docker-compose.yaml config --quiet
       - name: Install checksum-verified official fnpack
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -46,12 +46,13 @@ jobs:
         with:
           name: cainiao-warehouse-fpk-${{ github.run_id }}
           path: .local/dist/fnos/*.fpk
+          include-hidden-files: true
           retention-days: 14
       - name: Build isolated Node 24 and exact lockfile Chromium image
-        run: docker build -f deploy/fnos/Dockerfile -t cainiao-warehouse:0.10.18 .
+        run: docker build -f deploy/fnos/Dockerfile -t cainiao-warehouse:0.10.19 .
       - name: Verify Chromium and Node sqlite as unprivileged runtime
         run: |
-          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges --entrypoint node cainiao-warehouse:0.10.18 --input-type=module -e '
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges --entrypoint node cainiao-warehouse:0.10.19 --input-type=module -e '
             import { chromium } from "playwright";
             import { DatabaseSync } from "node:sqlite";
             if (process.getuid() === 0) throw new Error("root runtime");
@@ -64,17 +65,17 @@ jobs:
             await browser.close(); db.close();'
       - name: Runtime transport and four-page browser checks inside Linux image
         run: |
-          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges -v "$PWD/windows/workbench/tests:/app/windows/workbench/tests:ro" --entrypoint node cainiao-warehouse:0.10.18 --test tests/nas-runtime.test.mjs tests/nas-transport.test.mjs tests/nas-gateway.test.mjs
-          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges -v "$PWD/windows/workbench/tests:/app/windows/workbench/tests:ro" --entrypoint node cainiao-warehouse:0.10.18 tests/nas-ui.mjs
-          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges -e CAINIAO_TEST_UNIFIED_GATEWAY=1 -v "$PWD/windows/workbench/tests:/app/windows/workbench/tests:ro" --entrypoint node cainiao-warehouse:0.10.18 tests/nas-ui.mjs
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges -v "$PWD/windows/workbench/tests:/app/windows/workbench/tests:ro" --entrypoint node cainiao-warehouse:0.10.19 --test tests/nas-runtime.test.mjs tests/nas-transport.test.mjs tests/nas-gateway.test.mjs
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges -v "$PWD/windows/workbench/tests:/app/windows/workbench/tests:ro" --entrypoint node cainiao-warehouse:0.10.19 tests/nas-ui.mjs
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges -e CAINIAO_TEST_UNIFIED_GATEWAY=1 -v "$PWD/windows/workbench/tests:/app/windows/workbench/tests:ro" --entrypoint node cainiao-warehouse:0.10.19 tests/nas-ui.mjs
       - name: Real entrypoint restart and offline restore smoke
         run: node scripts/fnos-smoke.mjs
       - name: Save same-run image and provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p "$FNOS_OUTPUT_DIR"
-          docker save cainiao-warehouse:0.10.18 | gzip > .local/dist/fnos/cainiao-warehouse-0.10.18-image.tar.gz
-          docker image inspect cainiao-warehouse:0.10.18 > .local/dist/fnos/image-inspect.json
+          docker save cainiao-warehouse:0.10.19 | gzip > .local/dist/fnos/cainiao-warehouse-0.10.19-image.tar.gz
+          docker image inspect cainiao-warehouse:0.10.19 > .local/dist/fnos/image-inspect.json
           (cd "$FNOS_OUTPUT_DIR" && sha256sum *.fpk *.tar.gz > SHA256SUMS)
       - name: Upload private same-run installation set
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -88,6 +89,7 @@ jobs:
             .local/dist/fnos/SHA256SUMS
             deploy/fnos/README.md
             deploy/fnos/THIRD-PARTY.md
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
           compression-level: 0

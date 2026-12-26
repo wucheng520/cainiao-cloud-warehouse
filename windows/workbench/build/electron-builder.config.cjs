@@ -48,7 +48,8 @@ module.exports = {
     icon: "desktop/assets/lingtu-icon.png",
     category: "public.app-category.business",
     target: "dmg",
-    identity: null,
+    identity: "-",
+    hardenedRuntime: false,
     artifactName: "CainiaoWarehouse-${version}-mac-${arch}.${ext}"
   },
   nsis: {
