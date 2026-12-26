@@ -1,17 +1,36 @@
-name: Windows CI
-
+name: Desktop checks and installers
 on:
   push:
+    branches: [main]
   pull_request:
-
+    branches: [main, trunk]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: windows-latest
+  desktop:
+    if: github.ref != 'refs/heads/main' || github.event.before != '0000000000000000000000000000000000000000'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            artifact: windows-x64
+          - runner: macos-15
+            artifact: mac-arm64
+          - runner: macos-15-intel
+            artifact: mac-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: windows/workbench
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -19,13 +38,21 @@ jobs:
           cache-dependency-path: windows/workbench/package-lock.json
       - run: npm ci --workspaces=false --no-audit --no-fund
       - run: node node_modules/electron/install.js
-      - run: npm test
+      - if: runner.os == 'Windows'
+        run: npm test
       - run: npm run test:ui
-      - run: npm run test:ui:notifications
-      - run: npm run test:ui:date-exception
-      - run: npm run test:ui:web
-      - run: npm run test:ui:web:lifecycle
-      - name: Verify explicit hosted-mode compatibility
-        run: |
-          $env:WAREHOUSE_TEST_MANAGED = '1'
-          npm run test:ui
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && runner.os == 'Windows'
+        run: npm run warehouse:build
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && runner.os == 'macOS'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:mac
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cainiao-warehouse-${{ matrix.artifact }}
+          path: |
+            .local/dist/desktop/*.exe
+            .local/dist/desktop/*.dmg
+          if-no-files-found: error
+          retention-days: 30

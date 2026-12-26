@@ -30,10 +30,10 @@ test('offline backup preserves dataset and key, rejects corrupt restore without 
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('package exposes LAN, host-loopback API and fnOS unified gateway without weakening container isolation', async () => {
+test('package confines direct web and API ports to host loopback and enables fnOS unified gateway without weakening container isolation', async () => {
   const compose = await readFile(new URL('../deploy/fnos/package/app/docker/docker-compose.yaml', import.meta.url), 'utf8');
   assert.match(compose, /127\.0\.0\.1:18762:18762/);
-  assert.match(compose, /18761:18761/);
+  assert.match(compose, /127\.0\.0\.1:18761:18761/);
   assert.match(compose, /\$\{TRIM_APPDEST\}:\/app-target/);
   assert.match(compose, /CAINIAO_GATEWAY_PREFIX: \/app\/cainiao-warehouse/);
   assert.match(compose, /CAINIAO_GATEWAY_SOCKET: \/app-target\/app\.sock/);

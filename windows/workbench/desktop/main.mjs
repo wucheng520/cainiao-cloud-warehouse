@@ -193,10 +193,6 @@ function notifyRemoteConnection(connected, message, health = null) {
   return payload;
 }
 
-function bundledUpdateTokenPath() {
-  return path.join(componentResourcesDir, "update-token.txt");
-}
-
 function buildInfoPath() {
   return path.join(componentResourcesDir, "build-info.json");
 }
@@ -338,24 +334,6 @@ async function warmConfiguration() {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error("本机配置文件存在，但启动时无法读取；请重启软件后再试");
-}
-
-async function importBundledUpdateToken() {
-  if (!app.isPackaged) return false;
-  const bundledPath = bundledUpdateTokenPath();
-  if (!fs.existsSync(bundledPath)) return false;
-  const token = String(fs.readFileSync(bundledPath, "utf8") || "").trim();
-  if (!token) return false;
-  const secrets = await readSecrets();
-  if (secrets.githubUpdateToken !== token) {
-    await encryptSecrets({ ...secrets, githubUpdateToken: token });
-  }
-  try {
-    fs.rmSync(bundledPath);
-  } catch (error) {
-    appendLog(`内置更新凭据已加密保存，但安装目录副本未能删除：${error.message}`, "error");
-  }
-  return true;
 }
 
 function secretFlags(secrets) {
@@ -913,6 +891,10 @@ function configureLoginItem(settings) {
   if(managedCloud)return; // The workbench owns the sole login startup entry.
   if (!app.isPackaged || process.env.LINGTU_ISOLATED_TEST === '1') return;
   const openAtLogin = Boolean(settings.startAtLogin);
+  if (process.platform === "darwin") {
+    app.setLoginItemSettings({ openAtLogin });
+    return;
+  }
   app.setLoginItemSettings({
     openAtLogin,
     enabled: openAtLogin,
@@ -1450,6 +1432,12 @@ app.on("before-quit", event => {
   if (mcpBridgeChild && !mcpBridgeChild.killed) mcpBridgeChild.kill();
   void stopRemoteService();
 });
+app.on("activate", () => {
+  if (process.platform !== "darwin" || !singleInstance || headlessMode || !app.isReady()) return;
+  if (!mainWindow) createWindow();
+  mainWindow.show();
+});
+
 app.on("window-all-closed", () => {
   if (managedCloud || localWeb) return;
   const settings = readSettings();
@@ -1542,11 +1530,8 @@ app.whenReady().then(async () => {
   }
   if(!managedCloud)await startLocalWeb();
   if((!webMode && !backgroundMode)||pendingDesktopOpen)createWindow();
-  const importedUpdateToken = await importBundledUpdateToken();
-  if (importedUpdateToken) appendLog("在线升级凭据已内置并转存到 Windows 安全存储。", "success");
   updater = createUpdater({
     app: componentContext ? {isPackaged: app.isPackaged, getVersion: () => componentVersion} : app,
-    getToken: async () => (await readSecrets()).githubUpdateToken,
     onState: (state) => publish("update:state", state),
     log: appendLog
   });

@@ -4,16 +4,16 @@
 
 Stable version **0.10.17** targets **x86-64 fnOS with Docker enabled**. App ID: `cainiao-warehouse`. The application, collection browser and schedules run on the NAS independently of ERP; the Windows client does not need to stay open.
 
-[Download the FPK, matching image and checksums](https://github.com/907609732/cainiao-inventory/releases/tag/v0.10.17)
+[Download the FPK, matching image and checksums](https://github.com/wucheng520/cainiao-cloud-warehouse/actions)
 
 ## Install or update
 
-1. Download `cainiao-warehouse-0.10.17-x86.fpk`, `cainiao-warehouse-0.10.17-image.tar.gz` and `SHA256SUMS.txt`. Verify SHA-256 and keep the installer/image versions matched.
+1. Download `cainiao-warehouse-0.10.17-x86.fpk`, `cainiao-warehouse-0.10.17-image.tar.gz` and `SHA256SUMS`. Verify SHA-256 and keep the installer/image versions matched.
 2. Import the image in fnOS Docker. CLI: `docker load --input cainiao-warehouse-0.10.17-image.tar.gz`. If the GUI only accepts `.tar`, decompress the archive to `.tar` first.
 3. Check that web port `18761` and host-loopback API port `18762` are available. Investigate conflicts without stopping unrelated services.
 4. Manually install the FPK in App Center. For an existing installation, update it while preserving its application data directory. Take a complete offline backup before upgrading.
 5. Confirm the access address in the wizard. Additional domains must be complete `https://` or `http://` origins without paths, separated by commas. Leaving this field blank during an upgrade preserves existing aliases.
-6. Open the fnOS desktop icon to use the embedded window, or visit `http://<NAS-address>:18761/`. Configure the Cainiao account, notification targets and browser login before enabling schedules.
+6. Open the fnOS desktop icon to use the embedded window through the authenticated fnOS gateway. Configure the Cainiao account, notification targets and browser login before enabling schedules.
 
 All signed-in fnOS users can access the shared warehouse. No separate warehouse administrator password is required. Exact Host/Origin checks, browser sessions and CSRF checks remain in place. Use a trusted LAN or an existing controlled fnOS entry. An allowed domain does not replace fnOS authentication or configure public routing, DNS or TLS.
 
@@ -36,7 +36,7 @@ Diagnostics support clipboard copying with a selectable text fallback. The yello
 | --- | --- |
 | Data | fnOS-assigned `TRIM_PKGVAR`, mounted as `/data` |
 | Persistent files | dataset.json, master.key, secrets.bin, settings, receipts, inventory/sales databases and browser login state |
-| Web | LAN port `18761`, embedded desktop window and configured application origins |
+| Web | host loopback only on `127.0.0.1:18761`, embedded desktop window and configured application origins |
 | Independent API | Host binding `127.0.0.1:18762` only, with separate credentials; not automatically exposed to the LAN |
 | Visual browser | Xvfb, x11vnc and noVNC stay inside the container; browser HTTP/WebSocket traffic is proxied through the gateway |
 
@@ -67,6 +67,6 @@ Project uninstall hooks do not proactively delete data, backups, images or ERP f
 
 ## Build and verification
 
-Version 0.10.17 builds Windows and Linux from the same source commit and provides a complete FPK and matching image. Build and installer acceptance results and file digests are recorded in the Release acceptance.json and SHA256SUMS.txt. Upgrades retain the original data directory, configured access origins and automatic-send settings.
+Version 0.10.17 builds Windows and Linux from the same source commit and provides a complete FPK and matching image. Build and installer acceptance results and file digests are recorded in the Release acceptance.json and SHA256SUMS. Upgrades retain the original data directory, configured access origins and automatic-send settings.
 
 Actions artifacts include build.json, image-inspect.json and checksums. The [deployment record](../../docs/fnos-deployment.md) preserves historical evidence.

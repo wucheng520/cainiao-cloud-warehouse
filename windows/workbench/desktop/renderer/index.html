@@ -84,6 +84,7 @@
         </div>
         <div class="inventory-filter" role="group" aria-label="库存筛选">
           <button class="inventory-filter-button active btn" type="button" data-inventory-filter="all">全部</button>
+          <button class="inventory-filter-button btn" type="button" data-inventory-filter="replenish">需要补货</button>
           <button class="inventory-filter-button btn" type="button" data-inventory-filter="alert">需关注</button>
           <button class="inventory-filter-button btn" type="button" data-inventory-filter="critical">严重缺货</button>
         </div>
@@ -298,7 +299,7 @@
           <article class="summary-card" data-standalone-update><span>软件更新</span><strong id="updateState" role="status" aria-live="polite">未检查</strong></article>
         </div>
         <div class="actions">
-          <button class="btn" id="checkUpdate" type="button" data-standalone-update>检查更新</button>
+          <button class="btn" id="checkUpdate" type="button" data-standalone-update>打开更新下载页</button>
           <button class="primary hidden btn" id="installUpdate" type="button" data-standalone-update>重启并安装更新</button>
 
         </div>
@@ -306,10 +307,9 @@
           <button class="btn" id="openData" type="button">打开数据目录</button>
           <button class="btn" id="openLogs" type="button">打开日志目录</button>
         </div></details>
-        <p class="field-help" data-standalone-update>下载完成后点击“重启并安装更新”。完整更新记录请访问官网或 GitHub。</p>
       </section>
 
-      <p class="security-note">密码、Secret 与 Webhook 使用 Windows 安全存储加密。</p>
+      <p class="security-note">密码和通知密钥加密保存在本机。</p>
       <footer class="settings-links" id="settingsLinks" aria-label="官方链接">
         <button class="btn" id="openWebsite" type="button" title="在默认浏览器中打开官网">官网 <span aria-hidden="true">↗</span></button>
         <button class="btn" id="openRepository" type="button" title="在默认浏览器中打开 GitHub 仓库">GitHub 仓库 <span aria-hidden="true">↗</span></button>

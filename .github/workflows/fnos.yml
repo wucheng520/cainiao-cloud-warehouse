@@ -1,10 +1,9 @@
 name: Independent fnOS package
 on:
-  workflow_dispatch:
   push:
-    branches: [codex/fnos-standalone]
+    branches: [main]
   pull_request:
-    paths: ['deploy/fnos/**', 'scripts/fnos-*', 'tests/nas-package.test.mjs', 'windows/workbench/nas/**', '.github/workflows/fnos.yml']
+    branches: [main, trunk]
 permissions:
   contents: read
 concurrency:
@@ -13,7 +12,9 @@ concurrency:
 jobs:
   package:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    env:
+      FNOS_OUTPUT_DIR: .local/dist/fnos
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +28,7 @@ jobs:
           bash -n deploy/fnos/entrypoint.sh deploy/fnos/package/cmd/*
           TRIM_UID=1000 TRIM_GID=1000 TRIM_PKGVAR=/tmp/cainiao-warehouse TRIM_APPDEST=/tmp/cainiao-target docker compose -f deploy/fnos/package/app/docker/docker-compose.yaml config --quiet
       - name: Install checksum-verified official fnpack
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           curl --fail --location --silent --show-error https://static2.fnnas.com/fnpack/fnpack-1.2.1-linux-amd64 --output "$RUNNER_TEMP/fnpack"
           echo "72d2a4095da676b64510b023731a227b369d80f8079bc45ff8a2f802ec0480c1  $RUNNER_TEMP/fnpack" | sha256sum --check
@@ -34,14 +36,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends imagemagick
       - name: Assemble native fnOS FPK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           FNPACK: ${{ runner.temp }}/fnpack
         run: node scripts/fnos-build.mjs
       - name: Upload small native installer for installation diagnostics
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: cainiao-warehouse-fpk-${{ github.run_id }}
-          path: dist/fnos/*.fpk
+          path: .local/dist/fnos/*.fpk
           retention-days: 14
       - name: Build isolated Node 24 and exact lockfile Chromium image
         run: docker build -f deploy/fnos/Dockerfile -t cainiao-warehouse:0.10.17 .
@@ -66,20 +70,22 @@ jobs:
       - name: Real entrypoint restart and offline restore smoke
         run: node scripts/fnos-smoke.mjs
       - name: Save same-run image and provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          mkdir -p dist/fnos
-          docker save cainiao-warehouse:0.10.17 | gzip > dist/fnos/cainiao-warehouse-0.10.17-image.tar.gz
-          docker image inspect cainiao-warehouse:0.10.17 > dist/fnos/image-inspect.json
-          (cd dist/fnos && sha256sum *.fpk *.tar.gz > SHA256SUMS)
+          mkdir -p "$FNOS_OUTPUT_DIR"
+          docker save cainiao-warehouse:0.10.17 | gzip > .local/dist/fnos/cainiao-warehouse-0.10.17-image.tar.gz
+          docker image inspect cainiao-warehouse:0.10.17 > .local/dist/fnos/image-inspect.json
+          (cd "$FNOS_OUTPUT_DIR" && sha256sum *.fpk *.tar.gz > SHA256SUMS)
       - name: Upload private same-run installation set
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: cainiao-warehouse-fnos-${{ github.run_id }}
           path: |
-            dist/fnos/*.fpk
-            dist/fnos/*.tar.gz
-            dist/fnos/*.json
-            dist/fnos/SHA256SUMS
+            .local/dist/fnos/*.fpk
+            .local/dist/fnos/*.tar.gz
+            .local/dist/fnos/*.json
+            .local/dist/fnos/SHA256SUMS
             deploy/fnos/README.md
             deploy/fnos/THIRD-PARTY.md
           if-no-files-found: error

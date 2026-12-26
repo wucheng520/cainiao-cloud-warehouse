@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = path.resolve(process.env.FNOS_OUTPUT_DIR || path.join(root, 'dist/fnos'));
+const out = path.resolve(process.env.FNOS_OUTPUT_DIR || path.join(root, '.local/dist/fnos'));
 const fnpack = process.env.FNPACK || 'fnpack';
 function run(command, args, cwd = root) {
   const result = spawnSync(command, args, { cwd, stdio: 'inherit', env: process.env });

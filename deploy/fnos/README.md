@@ -4,16 +4,18 @@
 
 当前正式版 **0.10.17**，适用于 **x86-64 飞牛 fnOS + Docker**。应用 ID 为 `cainiao-warehouse`，与 ERP 独立部署。界面、浏览器采集和定时任务在 NAS 后台运行，Windows 客户端无需保持开启。
 
-[下载正式安装包、镜像及校验文件](https://github.com/907609732/cainiao-inventory/releases/tag/v0.10.17)
+[下载正式安装包、镜像及校验文件](https://github.com/wucheng520/cainiao-cloud-warehouse/actions)
+
+从商品资料中台拆出历史数据时，先按[迁移步骤](../../docs/bom-cutover.md)安排停机与数据校验。
 
 ## 安装与升级
 
-1. 下载配套的 `cainiao-warehouse-0.10.17-x86.fpk`、`cainiao-warehouse-0.10.17-image.tar.gz` 和 `SHA256SUMS.txt`，核对文件 SHA-256。不能混用其他版本镜像。
+1. 下载配套的 `cainiao-warehouse-0.10.17-x86.fpk`、`cainiao-warehouse-0.10.17-image.tar.gz` 和 `SHA256SUMS`，核对文件 SHA-256。不能混用其他版本镜像。
 2. 在飞牛 Docker 中导入该镜像。命令行可用 `docker load --input cainiao-warehouse-0.10.17-image.tar.gz`；如果图形界面只接受 `.tar`，先将 `.tar.gz` 解压为 `.tar` 再导入。
 3. 确认网页端口 `18761`、宿主回环 API 端口 `18762` 未被其他服务占用。不要停止其他服务来腾出端口，应先核查冲突。
 4. 在应用中心手动安装 FPK；已有菜鸟云仓时选择更新，保留原应用数据目录。升级前先做完整离线备份。
 5. 在向导中确认访问地址。额外域名填写完整 `https://` 或 `http://` 地址，不带路径；多个地址用逗号分隔。升级时留空会保留已有域名配置。
-6. 双击飞牛桌面的菜鸟云仓图标，会在内嵌窗口打开。也可通过 `http://<NAS地址>:18761/` 访问。首次配置菜鸟账号、通知渠道及登录态，再按需启用自动任务。
+6. 双击飞牛桌面的菜鸟云仓图标，会在内嵌窗口打开，通过飞牛登录访问。首次配置菜鸟账号、通知渠道及登录态，再按需启用自动任务。
 
 所有已登录的飞牛账号均可访问共享云仓，应用不要求新建云仓管理员密码。浏览器保留精确 Host/Origin、会话及 CSRF 校验；请通过可信内网或已有受控飞牛入口访问。域名白名单不会替代飞牛自身的登录认证，也不会自动配置外网代理、DNS 或 TLS。
 
@@ -36,7 +38,7 @@
 | --- | --- |
 | 数据目录 | 飞牛为本应用分配的 `TRIM_PKGVAR`，容器内为 `/data` |
 | 持久内容 | dataset.json、master.key、secrets.bin、设置、回执、库存/销量库及浏览器登录态 |
-| 网页 | LAN 端口 `18761`，支持桌面内嵌窗口及配置的应用域名 |
+| 网页 | 通过飞牛统一网关打开；调试端口仅绑定宿主 `127.0.0.1:18761` |
 | 独立 API | 宿主仅绑定 `127.0.0.1:18762`，使用独立凭据；不会自动向 LAN 开放 |
 | 可视浏览器 | Xvfb、x11vnc、noVNC 在容器内运行；VNC/noVNC 端口不单独对外暴露，经网关代理 |
 
@@ -67,6 +69,6 @@ node scripts/fnos-backup.mjs restore /absolute/private/backup /absolute/app/data
 
 ## 构建与验收
 
-0.10.17 从同一源码提交构建 Windows 与 Linux，提供完整 FPK 和配套镜像。构建、安装验收和文件摘要见正式 Release 的 acceptance.json 和 SHA256SUMS.txt。升级保留原应用数据目录、已配置的访问来源及自动发送设置。
+0.10.17 从同一源码提交构建 Windows 与 Linux，提供完整 FPK 和配套镜像。构建、安装验收和文件摘要见正式 Release 的 acceptance.json 和 SHA256SUMS。升级保留原应用数据目录、已配置的访问来源及自动发送设置。
 
 Actions 产物包含 build.json、image-inspect.json 和构建摘要。[详细部署验收记录](../../docs/fnos-deployment.md)保留历史过程。
