@@ -7,6 +7,8 @@ import {mkdir,readFile,writeFile,rename,lstat,unlink,chmod} from 'node:fs/promis
 import {join,resolve,dirname,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createLocalWebServer} from '../../desktop/local-web/server.mjs';
+import {isRefundRoute,serveRefund} from '../refund/routes.mjs';
+import {MAX_REFUND_FILE} from '../refund/service.mjs';
 const random=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
@@ -106,7 +108,7 @@ export function browserAssets(){
  for(const f of ['gridjs/dist/theme/mermaid.min.css','gridjs/dist/gridjs.production.min.js','echarts/dist/echarts.min.js'])assets['/node_modules/'+f]=join(appRoot,'node_modules',f);
  return assets;
 }
-export function createNasGateway({runtime,root,host='127.0.0.1',port=0,origin,additionalOrigins=[],adminPassword,browserPasswordRequired=true,apiPort=0,apiHost='127.0.0.1',assets=browserAssets(),browserUrl,gatewayPrefix,gatewaySocket}){
+export function createNasGateway({runtime,root,refundDesk,host='127.0.0.1',port=0,origin,additionalOrigins=[],adminPassword,browserPasswordRequired=true,apiPort=0,apiHost='127.0.0.1',assets=browserAssets(),browserUrl,gatewayPrefix,gatewaySocket}){
  if(!runtime?.identity?.datasetId||!root)throw Error('Runtime identity and root required');
  if(!['127.0.0.1','localhost','::1'].includes(host)&&!origin)throw Error('Public gateway requires explicit origin');
  if(origin){const u=new URL(origin);if(!['http:','https:'].includes(u.protocol)||u.origin!==origin)throw Error('Invalid gateway origin');}
@@ -171,7 +173,7 @@ export function createNasGateway({runtime,root,host='127.0.0.1',port=0,origin,ad
    const identity=gatewayIdentity(req.headers),internalPath=gatewayPath(fnosPrefix,req.url);
    req.gateway={expected,identity,internalPath};
   });
-  fnos.get(fnosPrefix+'/gateway-bootstrap.js',async(req,reply)=>reply.type('application/javascript; charset=utf-8').send(`window.__CAINIAO_GATEWAY_PREFIX__=${JSON.stringify(fnosPrefix)};\n`));
+  fnos.get(fnosPrefix+'/gateway-bootstrap.js',async(req,reply)=>reply.type('application/javascript; charset=utf-8').send(`window.__CAINIAO_GATEWAY_PREFIX__=${JSON.stringify(fnosPrefix)};${refundDesk?"window.__CAINIAO_REFUND_AVAILABLE__=true;":""}\n`));
  }
  const sockets=new WebSocketServer({noServer:true});
  const attachBrowserSocket=(client,upstreamTarget)=>{
@@ -228,11 +230,14 @@ export function createNasGateway({runtime,root,host='127.0.0.1',port=0,origin,ad
  const gatewaySessionFor=(req,reply,{create=false}={})=>{const current=sessionFor(req,'nas_gateway_session'),uid=req.gateway.identity.uid;if(current&&current.uid===uid)return current;if(!create)return null;const created=createSession(reply,req.gateway.expected,{uid,path:fnosPrefix,name:'nas_gateway_session'});req.cookies.nas_gateway_session=created.id;return created;};
  async function proxyGateway(req,reply){
   const {expected,identity,internalPath}=req.gateway,isApi=internalPath.startsWith('/api/'),publicHealth=internalPath==='/api/v1/health';
-  const needsSession=!publicHealth&&(internalPath==='/'||isApi||internalPath.startsWith('/browser/'));
-  const mayCreateSession=['GET','HEAD'].includes(req.method)&&(internalPath==='/'||internalPath==='/api/v1/session'||internalPath.startsWith('/browser/'));
+  const pathname=internalPath.split('?')[0],refundRoute=isRefundRoute(pathname);
+  const needsSession=!publicHealth&&(internalPath==='/'||isApi||internalPath.startsWith('/browser/')||refundRoute);
+  const refundEntry=Boolean(refundDesk)&&(pathname==='/refund/'||pathname==='/refund/renderer/index.html');
+  const mayCreateSession=['GET','HEAD'].includes(req.method)&&(internalPath==='/'||internalPath==='/api/v1/session'||internalPath.startsWith('/browser/')||refundEntry);
   const current=gatewaySessionFor(req,reply,{create:mayCreateSession});
   if(needsSession&&!current)throw error(401,'UNAUTHORIZED');
   if(req.method==='POST'&&isApi&&!equal(req.headers['x-csrf-token'],current?.csrf))throw error(403,'CSRF_REQUIRED');
+  if(refundRoute)return serveRefund({desk:refundDesk,request:req,reply,pathname,prefix:fnosPrefix,sanitize:runtime.sanitizeRefundError || (()=>'销退单操作未完成')});
   if(internalPath.startsWith('/browser/'))return proxyBrowser(req,reply,internalPath,fnosPrefix);
   const context={kind:'browser',id:'gateway:'+identity.uid,write:true,...(current?.csrf?{csrf:current.csrf}:{}),origin:expected+fnosPrefix},bridge=random();bridges.set(bridge,context);
   try{
@@ -245,7 +250,10 @@ export function createNasGateway({runtime,root,host='127.0.0.1',port=0,origin,ad
    return reply.send(bytes);
   }finally{bridges.delete(bridge);}
  }
- if(fnos)fnos.setNotFoundHandler((req,reply)=>proxyGateway(req,reply));
+ if(fnos){
+  if(refundDesk)fnos.post(fnosPrefix+'/api/v1/refund/importFile',{bodyLimit:4*Math.ceil(MAX_REFUND_FILE/3)+4096},proxyGateway);
+  fnos.setNotFoundHandler((req,reply)=>proxyGateway(req,reply));
+ }
  return {credentials,get address(){return address;},get apiAddress(){return apiAddress;},publish(type,data){internal?.publish(type,data);},
  async start(){
   await mkdir(root,{recursive:true});

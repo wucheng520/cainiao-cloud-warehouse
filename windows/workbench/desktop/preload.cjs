@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("inventoryApp", {
   getLocalAccess: () => ipcRenderer.invoke('local-access:get'),
+  setRefundDeskView: top => ipcRenderer.invoke('warehouse:refund-desk-view', top),
   openWeb: () => ipcRenderer.invoke('local-access:open'),
   createAiCredential: payload => ipcRenderer.invoke('local-access:create',payload),
   revokeAiCredential: payload => ipcRenderer.invoke('local-access:revoke',payload),

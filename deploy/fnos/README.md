@@ -2,7 +2,7 @@
 
 **简体中文（默认）** | [English](README.en.md) · [返回首页](../../README.md)
 
-当前正式版 **0.10.19**，适用于 **x86-64 飞牛 fnOS + Docker**。应用 ID 为 `cainiao-warehouse`，与 ERP 独立部署。界面、浏览器采集和定时任务在 NAS 后台运行，Windows 客户端无需保持开启。
+当前正式版 **0.10.22**，适用于 **x86-64 飞牛 fnOS + Docker**。应用 ID 为 `cainiao-warehouse`，与 ERP 独立部署。界面、浏览器采集和定时任务在 NAS 后台运行，Windows 客户端无需保持开启。
 
 [下载正式安装包、镜像及校验文件](https://github.com/wucheng520/cainiao-cloud-warehouse/actions)
 
@@ -10,8 +10,8 @@
 
 ## 安装与升级
 
-1. 下载配套的 `cainiao-warehouse-0.10.19-x86.fpk`、`cainiao-warehouse-0.10.19-image.tar.gz` 和 `SHA256SUMS`，核对文件 SHA-256。不能混用其他版本镜像。
-2. 在飞牛 Docker 中导入该镜像。命令行可用 `docker load --input cainiao-warehouse-0.10.19-image.tar.gz`；如果图形界面只接受 `.tar`，先将 `.tar.gz` 解压为 `.tar` 再导入。
+1. 下载配套的 `cainiao-warehouse-0.10.22-x86.fpk`、`cainiao-warehouse-0.10.22-image.tar.gz` 和 `SHA256SUMS`，核对文件 SHA-256。不能混用其他版本镜像。
+2. 在飞牛 Docker 中导入该镜像。命令行可用 `docker load --input cainiao-warehouse-0.10.22-image.tar.gz`；如果图形界面只接受 `.tar`，先将 `.tar.gz` 解压为 `.tar` 再导入。
 3. 确认网页端口 `18761`、宿主回环 API 端口 `18762` 未被其他服务占用。不要停止其他服务来腾出端口，应先核查冲突。
 4. 在应用中心手动安装 FPK；已有菜鸟云仓时选择更新，保留原应用数据目录。升级前先做完整离线备份。
 5. 在向导中确认访问地址。额外域名填写完整 `https://` 或 `http://` 地址，不带路径；多个地址用逗号分隔。升级时留空会保留已有域名配置。
@@ -31,6 +31,14 @@
 - 多渠道可同时启用；保存设置不会发送消息。设置中的小眼睛可按需查看单个已保存密码或密钥。
 - Windows 与 NAS 不会自动双向同步数据。为避免相同报告重复发送，同一业务定时任务应只在一个实例启用。
 - 先查看任务日志和各渠道受理结果；结果不明时不要重复点击发送。
+
+## 销退单
+
+从飞牛统一网关打开应用，首页可进入「菜鸟云仓同步」和「销退单」。销退单沿用飞牛登录态，所有能通过统一网关打开本应用的飞牛账号都可以访问，不另设账号或角色。回环网页和独立 AI 接口不提供销退单数据。
+
+销退单库和浏览器配置位于应用数据目录下的 `refund-returns`，可手工导入销退单、订单管理或聚水潭售后导出表。菜鸟登录可使用云仓已配置的账号，也可在统一网关的可视浏览器中人工登录。销退单定时同步首次默认关闭。
+
+安装验收期间可在 NAS 应用数据根目录创建 `pause-automation`，重启应用后两项功能的自动任务都暂停，原有定时设置保留。
 
 ## 数据与访问边界
 
@@ -69,6 +77,6 @@ node scripts/fnos-backup.mjs restore /absolute/private/backup /absolute/app/data
 
 ## 构建与验收
 
-0.10.19 从同一源码提交构建 Windows 与 Linux，提供完整 FPK 和配套镜像。构建、安装验收和文件摘要见正式 Release 的 acceptance.json 和 SHA256SUMS。升级保留原应用数据目录、已配置的访问来源及自动发送设置。
+0.10.22 从同一源码提交构建 Windows 与 Linux，提供完整 FPK 和配套镜像。构建、安装验收和文件摘要见正式 Release 的 acceptance.json 和 SHA256SUMS。升级保留原应用数据目录、已配置的访问来源及自动发送设置。
 
 Actions 产物包含 build.json、image-inspect.json 和构建摘要。[详细部署验收记录](../../docs/fnos-deployment.md)保留历史过程。

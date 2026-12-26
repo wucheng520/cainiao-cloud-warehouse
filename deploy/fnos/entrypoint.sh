@@ -11,6 +11,10 @@ if [ -n "${CAINIAO_GATEWAY_SOCKET:-}" ]; then
     exit 1
   fi
 fi
+# A local deployment can pause automatic jobs without changing either module's saved schedule.
+if [ -f /data/pause-automation ]; then
+  export CAINIAO_PAUSE_AUTOMATION=1
+fi
 export LINGTU_BROWSER_PATH="$(node --input-type=module -e "import { chromium } from 'playwright'; process.stdout.write(chromium.executablePath())")"
 pids=()
 cleanup() {
