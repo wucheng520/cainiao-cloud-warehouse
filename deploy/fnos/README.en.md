@@ -2,14 +2,14 @@
 
 [简体中文（默认）](README.md) | **English** · [Home](../../README.en.md)
 
-Stable version **0.10.18** targets **x86-64 fnOS with Docker enabled**. App ID: `cainiao-warehouse`. The application, collection browser and schedules run on the NAS independently of ERP; the Windows client does not need to stay open.
+Stable version **0.10.19** targets **x86-64 fnOS with Docker enabled**. App ID: `cainiao-warehouse`. The application, collection browser and schedules run on the NAS independently of ERP; the Windows client does not need to stay open.
 
 [Download the FPK, matching image and checksums](https://github.com/wucheng520/cainiao-cloud-warehouse/actions)
 
 ## Install or update
 
-1. Download `cainiao-warehouse-0.10.18-x86.fpk`, `cainiao-warehouse-0.10.18-image.tar.gz` and `SHA256SUMS`. Verify SHA-256 and keep the installer/image versions matched.
-2. Import the image in fnOS Docker. CLI: `docker load --input cainiao-warehouse-0.10.18-image.tar.gz`. If the GUI only accepts `.tar`, decompress the archive to `.tar` first.
+1. Download `cainiao-warehouse-0.10.19-x86.fpk`, `cainiao-warehouse-0.10.19-image.tar.gz` and `SHA256SUMS`. Verify SHA-256 and keep the installer/image versions matched.
+2. Import the image in fnOS Docker. CLI: `docker load --input cainiao-warehouse-0.10.19-image.tar.gz`. If the GUI only accepts `.tar`, decompress the archive to `.tar` first.
 3. Check that web port `18761` and host-loopback API port `18762` are available. Investigate conflicts without stopping unrelated services.
 4. Manually install the FPK in App Center. For an existing installation, update it while preserving its application data directory. Take a complete offline backup before upgrading.
 5. Confirm the access address in the wizard. Additional domains must be complete `https://` or `http://` origins without paths, separated by commas. Leaving this field blank during an upgrade preserves existing aliases.
@@ -67,6 +67,6 @@ Project uninstall hooks do not proactively delete data, backups, images or ERP f
 
 ## Build and verification
 
-Version 0.10.18 builds Windows and Linux from the same source commit and provides a complete FPK and matching image. Build and installer acceptance results and file digests are recorded in the Release acceptance.json and SHA256SUMS. Upgrades retain the original data directory, configured access origins and automatic-send settings.
+Version 0.10.19 builds Windows and Linux from the same source commit and provides a complete FPK and matching image. Build and installer acceptance results and file digests are recorded in the Release acceptance.json and SHA256SUMS. Upgrades retain the original data directory, configured access origins and automatic-send settings.
 
 Actions artifacts include build.json, image-inspect.json and checksums. The [deployment record](../../docs/fnos-deployment.md) preserves historical evidence.
