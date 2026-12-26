@@ -10,6 +10,7 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
+      <button class="btn ghost small" type="button" id="backToWarehouseBtn" data-nas-only hidden>← 返回入口</button>
       <nav class="main-nav" aria-label="主导航">
         <button class="nav-item active" data-view="returns"><span class="nav-ico">▦</span>销退单库</button>
         <button class="nav-item" data-view="runs"><span class="nav-ico">↻</span>同步记录</button>
@@ -92,20 +93,21 @@
           </section>
 
           <section class="panel-card settings-card">
-            <div class="card-head"><div class="card-icon green">锁</div><div><h2>菜鸟账号</h2><p>账号密码只保存在系统加密存储中，不写入销退单数据库。</p></div></div>
+            <div class="card-head"><div class="card-icon green">锁</div><div><h2 data-desktop-only>菜鸟账号</h2><h2 data-nas-only hidden>菜鸟登录</h2><p data-desktop-only>账号密码只保存在系统加密存储中，不写入销退单数据库。</p><p data-nas-only hidden>使用云仓中配置的菜鸟账号，也可打开登录浏览器完成验证。</p></div></div>
             <div class="credential-banner" id="credentialBanner"><span class="dot gray"></span><span>正在检查系统安全存储</span></div>
-            <div class="form-grid two">
+            <div class="form-grid two" data-desktop-only>
               <label class="field"><span>菜鸟账号</span><input id="accountInput" autocomplete="username" placeholder="账号名 / 手机号 / 邮箱"></label>
               <label class="field"><span>菜鸟密码</span><input id="passwordInput" type="password" autocomplete="current-password" placeholder="清空时不修改已保存密码"></label>
             </div>
-            <div class="inline-actions"><button class="btn primary" id="saveSettingsBtn">保存设置</button><button class="btn outline" id="openLoginBtn">打开登录窗口</button><button class="btn text danger" id="clearCredentialBtn">清除已保存账号</button></div>
+            <div class="inline-actions"><button class="btn primary" id="saveSettingsBtn">保存设置</button><button class="btn outline" id="openLoginBtn">打开登录窗口</button><button class="btn text danger" id="clearCredentialBtn" data-desktop-only>清除已保存账号</button></div>
           </section>
 
           <section class="panel-card settings-card wide">
             <div class="card-head"><div class="card-icon slate">库</div><div><h2>数据与迁移</h2><p>原始导出列、标准化字段、匹配结果、当前物流和判断依据都保存在一个 SQLite 数据库。</p></div></div>
-            <div class="info-row"><div><span>版本</span><strong id="appVersion">—</strong></div><div><span>运行平台</span><strong id="appPlatform">—</strong></div><div class="grow"><span>数据目录</span><strong id="dataFolder">—</strong></div><button class="btn ghost" id="openFolderBtn">打开数据文件夹</button></div>
+            <div class="info-row"><div><span>版本</span><strong id="appVersion">—</strong></div><div><span>运行平台</span><strong id="appPlatform">—</strong></div><div class="grow" data-desktop-only><span>数据目录</span><strong id="dataFolder">—</strong></div><button class="btn ghost" id="openFolderBtn" data-desktop-only>打开数据文件夹</button></div>
             <div class="source-import-row"><div><strong>聚水潭退货物流</strong><span>导入聚水潭“售后(退货退款)”导出的 Excel，用于补充退货物流状态、签收和进仓信息。</span></div><button class="btn outline" id="importJstReturnsBtn">导入聚水潭售后表</button></div>
-            <div class="migration-note"><b>迁移到飞牛时</b><span>在 Linux 版指定同一个数据目录，并安装 Chrome 或 Chromium；程序继续使用北京时间 21:00 的调度与相同的浏览器登录配置格式。</span></div>
+            <div class="source-import-row" data-nas-only hidden><div><strong>菜鸟导出文件</strong></div><div class="inline-actions"><button class="btn outline" id="importReturnsBtn">导入销退单</button><button class="btn outline" id="importOrdersBtn">导入订单管理</button></div></div>
+            <div class="migration-note" data-desktop-only><b>迁移到飞牛时</b><span>在 Linux 版指定同一个数据目录，并安装 Chrome 或 Chromium；程序继续使用北京时间 21:00 的调度与相同的浏览器登录配置格式。</span></div>
           </section>
 
           <section class="panel-card settings-card wide rule-card">

@@ -1,6 +1,12 @@
 import { buildJushuitanStatusNodes, buildMergedTimeline } from '../shared/waybill-merge.mjs';
+import { hasUsableOriginalLogistics } from '../shared/policy.mjs';
 
 const api = window.refundDesk;
+if (api?.platform === 'fnos') {
+  document.querySelectorAll('[data-desktop-only]').forEach(element => { element.hidden = true; });
+  document.querySelectorAll('[data-nas-only]').forEach(element => { element.hidden = false; });
+  document.getElementById('backToWarehouseBtn').addEventListener('click', () => api.openHome());
+}
 
 const state = {
   rows: [], dashboard: null, bootstrap: null, currentView: 'returns', currentId: null, drawerFocus: 'shipping',
@@ -174,7 +180,7 @@ function filteredRows() {
     if (warehouse && (row.destination?.predicted || '不确定') !== warehouse) return false;
     if (quick === 'compensation' && !row.tag?.compensationRequired) return false;
     if (quick === 'anomaly' && !row.destination?.anomaly) return false;
-    if (quick === 'pending' && row.logistics && row.logistics.verification?.status !== 'mismatch') return false;
+    if (quick === 'pending' && hasUsableOriginalLogistics(row)) return false;
     if (quick === 'platform' && row.平台单号) return false;
     if (!query) return true;
     return [row.菜鸟单号, row.仓储单号, row.ERP单号, row.平台单号, row.退货运单号, row.原发运单号, row.原发货单号, row.线上店铺, row.退回快递, row.买家信息, row.货品信息, row.销退类型]
@@ -186,7 +192,10 @@ function renderTable() {
   const rows = filteredRows();
   $('#returnsBody').innerHTML = rows.map(rowTemplate).join('');
   $('#emptyState').hidden = state.rows.length > 0;
-  $('#tableFootNote').textContent = rows.length ? `当前显示 ${rows.length} 项；所有金额、时间、商品与买家原始文字均保存在本机数据库` : '数据保存在本机数据库';
+  const dataLocation = api.platform === 'fnos' ? '飞牛数据库' : '本机数据库';
+  $('#tableFootNote').textContent = rows.length
+    ? `当前显示 ${rows.length} 项；所有金额、时间、商品与买家原始文字均保存在${dataLocation}`
+    : `数据保存在${dataLocation}`;
 }
 
 function updateFilterOptions() {
@@ -216,7 +225,7 @@ function renderCounts() {
   $('#countAll').textContent = rows.length;
   $('#countComp').textContent = compensation;
   $('#countAnomaly').textContent = anomalies;
-  $('#countPending').textContent = rows.filter((row) => !row.logistics || row.logistics.verification?.status === 'mismatch').length;
+  $('#countPending').textContent = data.pendingLogistics ?? rows.filter((row) => !hasUsableOriginalLogistics(row)).length;
   $('#countPlatform').textContent = rows.filter((row) => !row.平台单号).length;
 }
 
@@ -316,7 +325,7 @@ async function saveSettings() {
     const result = await api.saveSettings({
       scheduleEnabled: $('#scheduleEnabled').checked, scheduleTime: $('#scheduleTime').value,
       initialImportYear: Number($('#initialYear').value), thresholdDays: Number($('#thresholdDays').value),
-      account: $('#accountInput').value, password: $('#passwordInput').value
+      ...(api.platform === 'fnos' ? {} : { account: $('#accountInput').value, password: $('#passwordInput').value })
     });
     state.bootstrap.credential = result.credential;
     state.bootstrap.settings.scheduleEnabled = $('#scheduleEnabled').checked;
@@ -646,7 +655,7 @@ function bindEvents() {
   const openCainiaoButton = $('#openCainiaoBtn'); if (openCainiaoButton) openCainiaoButton.addEventListener('click', () => api.openPage('returns'));
   $('#refreshRunsBtn').addEventListener('click', loadRuns);
   $('#saveSettingsBtn').addEventListener('click', saveSettings); $('#clearCredentialBtn').addEventListener('click', clearCredentials);
-  $('#openFolderBtn').addEventListener('click', () => api.openDataFolder());
+  if (api.openDataFolder) $('#openFolderBtn').addEventListener('click', () => api.openDataFolder());
   $('#thresholdDays').addEventListener('input', (event) => { $('#thresholdEcho').textContent = event.target.value || '15'; });
 }
 

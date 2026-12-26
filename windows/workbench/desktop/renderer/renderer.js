@@ -570,12 +570,16 @@ async function refreshSettings() {
 }
 
 const refundDeskPanel = byId('refundDeskPanel');
-const hasRefundDesk = !managedWarehouse && location.protocol === 'file:' && typeof api.setRefundDeskView === 'function';
+const gatewayPrefix = window.__CAINIAO_GATEWAY_PREFIX__;
+const hasNasRefundDesk = !managedWarehouse && window.__CAINIAO_REFUND_AVAILABLE__ === true &&
+  typeof gatewayPrefix === 'string' && /^\/app\/[A-Za-z0-9_-]+$/.test(gatewayPrefix);
+const hasDesktopRefundDesk = !managedWarehouse && location.protocol === 'file:' && typeof api.setRefundDeskView === 'function';
+const hasRefundDesk = hasDesktopRefundDesk || hasNasRefundDesk;
 let currentWarehouseView = 'dashboard';
 let refundViewRequest = 0;
 
 function updateRefundDeskView() {
-  if (!hasRefundDesk) return;
+  if (!hasDesktopRefundDesk) return;
   const isRefund = currentWarehouseView === 'refund';
   const top = isRefund ? Math.max(0, refundDeskPanel.getBoundingClientRect().top) : null;
   const request = ++refundViewRequest;
@@ -586,7 +590,7 @@ function updateRefundDeskView() {
   });
 }
 
-if (hasRefundDesk) {
+if (hasDesktopRefundDesk) {
   const layout = new ResizeObserver(() => {
     if (currentWarehouseView === 'refund') updateRefundDeskView();
   });
@@ -601,6 +605,10 @@ function navigateView(view) {
   const isHome = view === 'home';
   const isRefund = view === 'refund';
   if ((isHome || isRefund) && !hasRefundDesk) return;
+  if (isRefund && hasNasRefundDesk) {
+    location.assign(gatewayPrefix + '/refund/renderer/index.html');
+    return;
+  }
   if (byId('aiCredentialToken')) byId('aiCredentialToken').value = '';
   const wasRefund = currentWarehouseView === 'refund';
   currentWarehouseView = view;
