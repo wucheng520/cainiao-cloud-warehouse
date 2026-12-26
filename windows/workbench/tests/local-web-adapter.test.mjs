@@ -28,7 +28,7 @@ test('offline startup rejects with visible recovery guidance and never retries w
 test('browser exposes the shared preload methods and excludes the desktop-only refund desk',async()=>{
  const f=fixture();
  const preload=await readFile(new URL('../desktop/preload.cjs',import.meta.url),'utf8');
- for(const [,name] of preload.matchAll(/^  (\w+):/gm)) assert.equal(typeof f.window.inventoryApp[name],name==='openRefundDesk'?'undefined':'function',name);
+ for(const [,name] of preload.matchAll(/^  (\w+):/gm)) assert.equal(typeof f.window.inventoryApp[name],name==='setRefundDeskView'?'undefined':'function',name);
  for(const name of ['getLocalAccess','createAiCredential','revokeAiCredential','openWeb']) assert.equal(typeof f.window.inventoryApp[name],'function');
 });
 test('explicit secret clears are retained; each user action has a distinct idempotency key',async()=>{

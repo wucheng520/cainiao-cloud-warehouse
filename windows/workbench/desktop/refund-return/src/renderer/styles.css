@@ -18,7 +18,7 @@
   --slate: #64748b;
   --shadow: 0 8px 24px rgba(30, 50, 90, .07);
   --radius: 16px;
-  --topbar-height: 54px;
+  --topbar-height: 46px;
 }
 
 * { box-sizing: border-box; }
@@ -53,6 +53,7 @@ button { cursor: pointer; }
 .nav-item.active::after { content:""; position:absolute; bottom:0; left:16px; right:16px; height:3px; background:linear-gradient(90deg,#1a8cff,#315ee9); border-radius:3px 3px 0 0; }
 .nav-ico { font-size:17px; line-height:1; }
 .top-actions { margin-left:auto; display:flex; align-items:center; gap:10px; }
+.topbar .btn { min-height:34px; }
 .account-state { display:flex; align-items:center; gap:7px; color:#6b768b; font-size:12px; max-width:180px; white-space:nowrap; }
 .account-state.running { max-width:360px; color:#315f9f; font-weight:650; }
 .account-state.running .dot { background:#3b82f6; box-shadow:0 0 0 4px rgba(59,130,246,.13); animation:statusPulse 1.4s ease-in-out infinite; }

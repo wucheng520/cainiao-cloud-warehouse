@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, dialog, safeStorage, shell } from 'electron';
+import { WebContentsView, ipcMain, dialog, safeStorage, shell } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './database.mjs';
@@ -30,14 +30,16 @@ export async function createRefundDesk({ dataDir, electronPath, version }) {
   const secrets = new Secrets(safeStorage, dataDir);
   const service = new AutomationService({ appRoot, electronPath, dataDir, onEvent: applyAutomationEvent });
   const channels = [];
-  let mainWindow;
+  let hostWindow;
+  let view;
+  let viewLoaded;
   let closing = false;
   let fullSyncRunning = false;
   let lastBrowserState = { running: false, mode: '', stage: '', message: '' };
   let activeSyncStep = null;
 
   function send(channel, payload) {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(`refund-desk:${channel}`, payload);
+    if (view && !view.webContents.isDestroyed()) view.webContents.send(`refund-desk:${channel}`, payload);
   }
 
   function shanghaiTime(now = new Date()) {
@@ -234,28 +236,33 @@ export async function createRefundDesk({ dataDir, electronPath, version }) {
     fullSync('scheduled').catch(() => {});
   }
 
-  function createWindow(parent) {
-    mainWindow = new BrowserWindow({
-      width: 1560, height: 960, minWidth: 1150, minHeight: 720, backgroundColor: '#f3f5f8',
-      title: '菜鸟云仓 · 销退单工作台', show: false, parent,
+  function detach() {
+    if (!view) return;
+    if (hostWindow && !hostWindow.isDestroyed()) hostWindow.contentView.removeChildView(view);
+    if (!view.webContents.isDestroyed()) view.webContents.close();
+    view = undefined;
+    viewLoaded = undefined;
+    hostWindow = undefined;
+  }
+
+  function attach(parent) {
+    hostWindow = parent;
+    view = new WebContentsView({
       webPreferences: {
         preload: path.join(appRoot, 'src', 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true
       }
     });
-    mainWindow.setMenuBarVisibility(false);
-    const window = mainWindow;
-    window.once('ready-to-show', () => window.show());
-    window.on('closed', () => { if (mainWindow === window) mainWindow = null; });
-    window.webContents.on('will-navigate', (event) => event.preventDefault());
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    mainWindow.loadFile(path.join(appRoot, 'src', 'renderer', 'index.html'));
+    view.webContents.on('will-navigate', event => event.preventDefault());
+    view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    parent.contentView.addChildView(view);
+    viewLoaded = view.webContents.loadFile(path.join(appRoot, 'src', 'renderer', 'index.html'));
   }
 
   function registerIpc() {
     const handle = (channel, handler) => {
       const name = `refund-desk:${channel}`;
       ipcMain.handle(name, (event, ...args) => {
-        const contents = mainWindow?.webContents;
+        const contents = view?.webContents;
         if (!contents || event.sender !== contents || event.senderFrame !== contents.mainFrame) {
           throw new Error('无权访问销退单工作台');
         }
@@ -291,7 +298,7 @@ export async function createRefundDesk({ dataDir, electronPath, version }) {
     handle('logistics:refresh', (_event, id) => refreshOneLogistics(id));
     handle('import:choose', async (_event, kind = 'returns') => {
       const titles = { returns: '选择销退单导出文件', orders: '选择订单管理导出文件', 'jst-returns': '选择聚水潭售后(退货退款)导出文件' };
-      const result = await dialog.showOpenDialog(mainWindow, {
+      const result = await dialog.showOpenDialog(hostWindow, {
         title: titles[kind] || titles.returns, properties: ['openFile'],
         filters: [{ name: 'Excel 或 CSV', extensions: ['xlsx', 'xls', 'csv'] }]
       });
@@ -319,16 +326,24 @@ export async function createRefundDesk({ dataDir, electronPath, version }) {
     initialSchedule = setTimeout(() => { void scheduleCheck(); }, 5_000);
   }
   return {
-    open(parent) {
-      if (!mainWindow || mainWindow.isDestroyed()) createWindow(parent);
-      else {
-        if (mainWindow.isMinimized()) mainWindow.restore();
-        mainWindow.show();
-        mainWindow.focus();
+    async show(parent, bounds) {
+      if (view && (hostWindow !== parent || view.webContents.isDestroyed() || view.webContents.isCrashed())) detach();
+      if (!view) attach(parent);
+      const displayed = view;
+      displayed.setBounds(bounds);
+      displayed.setVisible(true);
+      try {
+        await viewLoaded;
+      } catch (error) {
+        if (view === displayed) detach();
+        throw error;
       }
     },
+    hide() { view?.setVisible(false); },
+    detach,
     close() {
       closing = true;
+      detach();
       clearInterval(scheduleTimer);
       clearTimeout(initialSchedule);
       service.stop();

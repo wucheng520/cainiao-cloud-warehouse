@@ -102,6 +102,7 @@ if (!singleInstance) app.quit();
 let mainWindow = null;
 let refundDesk;
 let refundDeskOpening;
+let refundDeskTop = null;
 let runningChild = null;
 let dateExceptionSending = false;
 let dateExceptionService;
@@ -405,7 +406,6 @@ function emitState(extra = {}) {
 }
 
 function createWindow() {
-  const branding = currentBranding();
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 900,
@@ -423,8 +423,13 @@ function createWindow() {
     }
   });
   mainWindow.setMenuBarVisibility(false);
+  if (!workbenchManaged && !process.argv.includes('--hidden')) mainWindow.maximize();
   mainWindow.loadFile(rendererPath, managedCloud ? {query:{module:'warehouse'}} : {});
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("did-start-loading", () => {
+    refundDeskTop = null;
+    refundDesk?.hide();
+  });
   mainWindow.webContents.on("will-navigate", (event) => event.preventDefault());
   mainWindow.on("close", (event) => {
     const settings = readSettings();
@@ -434,7 +439,11 @@ function createWindow() {
       appendLog("窗口已隐藏，云仓后台继续运行，可从托盘打开应用或网页版。");
     }
   });
-  mainWindow.on("closed", () => { mainWindow = null; });
+  mainWindow.on("closed", () => {
+    refundDeskTop = null;
+    refundDesk?.detach();
+    mainWindow = null;
+  });
 }
 
 function buildEnvironment(settings, secrets, kind = "sync") {
@@ -1114,10 +1123,16 @@ registerOperation('local-access:revoke',async(event,payload={})=>{
  publish('settings:refresh');return {revoked:true};
 });
 
-ipcMain.handle('warehouse:open-refund-desk', async event => {
+ipcMain.handle('warehouse:refund-desk-view', async (event, top) => {
   if (workbenchManaged || event.sender !== mainWindow?.webContents ||
       event.senderFrame !== mainWindow.webContents.mainFrame) {
     throw new Error('销退单工作台只能从菜鸟云仓桌面版打开');
+  }
+  if (top !== null && (!Number.isFinite(top) || top < 0)) throw new Error('销退单视图位置无效');
+  refundDeskTop = top;
+  if (top === null) {
+    refundDesk?.hide();
+    return;
   }
   if (!refundDeskOpening) {
     const dataDir = process.env.REFUND_RETURN_DATA_DIR || path.join(app.getPath('userData'), 'refund-returns');
@@ -1127,7 +1142,11 @@ ipcMain.handle('warehouse:open-refund-desk', async event => {
       .catch(error => { refundDeskOpening = undefined; throw error; });
   }
   const desk = await refundDeskOpening;
-  if (mainWindow && !mainWindow.isDestroyed()) desk.open(mainWindow);
+  if (refundDeskTop !== null && mainWindow && !mainWindow.isDestroyed()) {
+    const [width, height] = mainWindow.getContentSize();
+    const y = Math.min(height, Math.round(refundDeskTop * mainWindow.webContents.getZoomFactor()));
+    await desk.show(mainWindow, { x: 0, y, width, height: height - y });
+  }
 });
 
 registerOperation("settings:get", async () => publicSettings());
