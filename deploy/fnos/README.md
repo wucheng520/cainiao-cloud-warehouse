@@ -2,7 +2,7 @@
 
 **简体中文（默认）** | [English](README.en.md) · [返回首页](../../README.md)
 
-当前正式版 **0.10.17**，适用于 **x86-64 飞牛 fnOS + Docker**。应用 ID 为 `cainiao-warehouse`，与 ERP 独立部署。界面、浏览器采集和定时任务在 NAS 后台运行，Windows 客户端无需保持开启。
+当前正式版 **0.10.18**，适用于 **x86-64 飞牛 fnOS + Docker**。应用 ID 为 `cainiao-warehouse`，与 ERP 独立部署。界面、浏览器采集和定时任务在 NAS 后台运行，Windows 客户端无需保持开启。
 
 [下载正式安装包、镜像及校验文件](https://github.com/wucheng520/cainiao-cloud-warehouse/actions)
 
@@ -10,8 +10,8 @@
 
 ## 安装与升级
 
-1. 下载配套的 `cainiao-warehouse-0.10.17-x86.fpk`、`cainiao-warehouse-0.10.17-image.tar.gz` 和 `SHA256SUMS`，核对文件 SHA-256。不能混用其他版本镜像。
-2. 在飞牛 Docker 中导入该镜像。命令行可用 `docker load --input cainiao-warehouse-0.10.17-image.tar.gz`；如果图形界面只接受 `.tar`，先将 `.tar.gz` 解压为 `.tar` 再导入。
+1. 下载配套的 `cainiao-warehouse-0.10.18-x86.fpk`、`cainiao-warehouse-0.10.18-image.tar.gz` 和 `SHA256SUMS`，核对文件 SHA-256。不能混用其他版本镜像。
+2. 在飞牛 Docker 中导入该镜像。命令行可用 `docker load --input cainiao-warehouse-0.10.18-image.tar.gz`；如果图形界面只接受 `.tar`，先将 `.tar.gz` 解压为 `.tar` 再导入。
 3. 确认网页端口 `18761`、宿主回环 API 端口 `18762` 未被其他服务占用。不要停止其他服务来腾出端口，应先核查冲突。
 4. 在应用中心手动安装 FPK；已有菜鸟云仓时选择更新，保留原应用数据目录。升级前先做完整离线备份。
 5. 在向导中确认访问地址。额外域名填写完整 `https://` 或 `http://` 地址，不带路径；多个地址用逗号分隔。升级时留空会保留已有域名配置。
@@ -69,6 +69,6 @@ node scripts/fnos-backup.mjs restore /absolute/private/backup /absolute/app/data
 
 ## 构建与验收
 
-0.10.17 从同一源码提交构建 Windows 与 Linux，提供完整 FPK 和配套镜像。构建、安装验收和文件摘要见正式 Release 的 acceptance.json 和 SHA256SUMS。升级保留原应用数据目录、已配置的访问来源及自动发送设置。
+0.10.18 从同一源码提交构建 Windows 与 Linux，提供完整 FPK 和配套镜像。构建、安装验收和文件摘要见正式 Release 的 acceptance.json 和 SHA256SUMS。升级保留原应用数据目录、已配置的访问来源及自动发送设置。
 
 Actions 产物包含 build.json、image-inspect.json 和构建摘要。[详细部署验收记录](../../docs/fnos-deployment.md)保留历史过程。
