@@ -25,7 +25,7 @@ jobs:
       - name: Validate package boundaries and backup restore
         run: |
           node --test tests/nas-package.test.mjs
-          bash -n deploy/fnos/entrypoint.sh deploy/fnos/package/cmd/*
+          for script in deploy/fnos/entrypoint.sh deploy/fnos/package/cmd/*; do bash -n "$script"; done
           TRIM_UID=1000 TRIM_GID=1000 TRIM_PKGVAR=/tmp/cainiao-warehouse TRIM_APPDEST=/tmp/cainiao-target docker compose -f deploy/fnos/package/app/docker/docker-compose.yaml config --quiet
       - name: Install checksum-verified official fnpack
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -46,6 +46,7 @@ jobs:
         with:
           name: cainiao-warehouse-fpk-${{ github.run_id }}
           path: .local/dist/fnos/*.fpk
+          include-hidden-files: true
           retention-days: 14
       - name: Build isolated Node 24 and exact lockfile Chromium image
         run: docker build -f deploy/fnos/Dockerfile -t cainiao-warehouse:0.10.18 .
@@ -88,6 +89,7 @@ jobs:
             .local/dist/fnos/SHA256SUMS
             deploy/fnos/README.md
             deploy/fnos/THIRD-PARTY.md
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
           compression-level: 0

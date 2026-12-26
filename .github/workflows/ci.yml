@@ -54,5 +54,6 @@ jobs:
           path: |
             .local/dist/desktop/*.exe
             .local/dist/desktop/*.dmg
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
