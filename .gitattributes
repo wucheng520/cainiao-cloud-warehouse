@@ -1,0 +1,2 @@
+deploy/fnos/*.sh text eol=lf
+deploy/fnos/package/cmd/* text eol=lf
