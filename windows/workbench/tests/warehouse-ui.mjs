@@ -48,7 +48,12 @@ try {
   assert.equal(Boolean(state.nextScheduledRun), false);
   assert.equal(Boolean(state.nextMonthlyScheduledRun), false);
   const views = ['dashboard', 'inventory', 'sales', 'settings'];
-  assert.deepEqual(await page.locator('.view-tab').evaluateAll(nodes => nodes.map(n => n.dataset.view)), views);
+  assert.deepEqual(await page.locator('.view-tab:visible').evaluateAll(nodes => nodes.map(n => n.dataset.view)),
+    managed ? views : ['dashboard', 'inventory', 'sales', 'refund', 'settings']);
+  assert.equal(await page.locator('.hero h1, .hero-logo, .hero .subtitle').count(), 0);
+  if (!managed && process.platform === 'win32') {
+    assert.equal(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isMaximized()), true);
+  }
   for (const view of views) {
     await page.locator(`.view-tab[data-view="${view}"]`).click();
     await page.locator(`[data-view-panel="${view}"]`).waitFor({state: 'visible'});
@@ -56,23 +61,36 @@ try {
   }
   assert.equal(await page.locator('#openRefundDesk').isVisible(), !managed);
   if (!managed) {
-    const opened = app.waitForEvent('window');
     await page.locator('#openRefundDesk').click();
-    const refundDesk = await opened;
-    await refundDesk.waitForFunction(() => !!window.refundDesk);
-    const bootstrap = await refundDesk.evaluate(() => window.refundDesk.bootstrap());
-    assert.equal(bootstrap.appInfo.dataDir, path.join(profile, 'refund-returns'));
-    assert.equal(bootstrap.automation.running, false);
-    assert.deepEqual(await refundDesk.evaluate(() => window.refundDesk.listReturns()), []);
-    await page.locator('#openRefundDesk').click();
-    assert.equal(app.windows().filter(window => window.url().includes('/refund-return/')).length, 1);
-    const closed = refundDesk.waitForEvent('close');
-    await app.evaluate(({BrowserWindow}) => {
-      BrowserWindow.getAllWindows().find(window => window.getTitle().includes('销退单工作台')).close();
+    await page.locator('#openRefundDesk[aria-current="page"]').waitFor({state:'visible'});
+    const refund = await app.evaluate(async ({webContents, BrowserWindow}) => {
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline) {
+        const contents = webContents.getAllWebContents().find(item => item.getURL().includes('/refund-return/'));
+        if (contents && await contents.executeJavaScript('Boolean(window.refundDesk)')) {
+          const bootstrap = await contents.executeJavaScript('window.refundDesk.bootstrap()');
+          const rows = await contents.executeJavaScript('window.refundDesk.listReturns()');
+          return { id: contents.id, bootstrap, rows, windows: BrowserWindow.getAllWindows().length };
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      throw new Error('未加载销退单视图');
     });
-    await closed;
+    assert.equal(refund.windows, 1);
+    assert.equal(refund.bootstrap.appInfo.dataDir, path.join(profile, 'refund-returns'));
+    assert.equal(refund.bootstrap.automation.running, false);
+    assert.deepEqual(refund.rows, []);
     await page.locator('.view-tab[data-view="inventory"]').click();
     await page.locator('[data-view-panel="inventory"]').waitFor({state:'visible'});
+    const isRefundVisible = () => app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0]
+      .contentView.children.find(child => child.webContents?.getURL().includes('/refund-return/')).getVisible());
+    assert.equal(await isRefundVisible(), false);
+    await page.locator('#openRefundDesk').click();
+    await page.locator('#openRefundDesk[aria-current="page"]').waitFor({state:'visible'});
+    await page.waitForFunction(() => document.querySelector('#refundDeskStatus').textContent === '');
+    assert.equal(await isRefundVisible(), true);
+    assert.deepEqual(await app.evaluate(({webContents}) => webContents.getAllWebContents()
+      .filter(contents => contents.getURL().includes('/refund-return/')).map(contents => contents.id)), [refund.id]);
     await page.locator('.view-tab[data-view="settings"]').click();
   }
   assert.equal(await page.locator('[data-managed-only]').isVisible(), managed);

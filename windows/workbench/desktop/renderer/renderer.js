@@ -1,7 +1,7 @@
 const api = window.inventoryApp;
 const managedWarehouse = new URLSearchParams(location.search).get('module') === 'warehouse';
 document.title = managedWarehouse ? '云仓同步 · 五成电子商务工作台' : '菜鸟云仓';
-document.querySelectorAll('.lt-loading__brand, .hero .eyebrow').forEach(el => el.textContent = managedWarehouse ? '五成电子商务工作台' : '菜鸟云仓');
+document.querySelectorAll('.lt-loading__brand').forEach(el => el.textContent = managedWarehouse ? '五成电子商务工作台' : '菜鸟云仓');
 document.querySelectorAll('[data-managed-only]').forEach(el => el.classList.toggle('hidden', !managedWarehouse));
 document.body.classList.toggle('managed-cloud', managedWarehouse);
 document.getElementById('backHome').textContent = managedWarehouse ? '返回工作台' : '关闭云仓窗口';
@@ -569,17 +569,53 @@ async function refreshSettings() {
   }
 }
 
+const refundDeskPanel = byId('refundDeskPanel');
+const hasRefundDesk = !managedWarehouse && location.protocol === 'file:' && typeof api.setRefundDeskView === 'function';
+let currentWarehouseView = 'dashboard';
+let refundViewRequest = 0;
+
+function updateRefundDeskView() {
+  if (!hasRefundDesk) return;
+  const isRefund = currentWarehouseView === 'refund';
+  const top = isRefund ? Math.max(0, refundDeskPanel.getBoundingClientRect().top) : null;
+  const request = ++refundViewRequest;
+  void api.setRefundDeskView(top).then(() => {
+    if (isRefund && request === refundViewRequest) byId('refundDeskStatus').textContent = '';
+  }).catch(error => {
+    if (isRefund && request === refundViewRequest) byId('refundDeskStatus').textContent = `打开销退单失败：${error.message}`;
+  });
+}
+
+if (hasRefundDesk) {
+  byId('openRefundDesk').classList.remove('hidden');
+  const layout = new ResizeObserver(() => {
+    if (currentWarehouseView === 'refund') updateRefundDeskView();
+  });
+  layout.observe(document.querySelector('.hero'));
+  window.addEventListener('resize', () => {
+    if (currentWarehouseView === 'refund') updateRefundDeskView();
+  });
+}
+
 function navigateView(view) {
+  if (!['dashboard', 'inventory', 'sales', 'settings', 'refund'].includes(view) || (view === 'refund' && !hasRefundDesk)) return;
   if (byId('aiCredentialToken')) byId('aiCredentialToken').value = '';
-  const titles = { dashboard: '云仓同步', inventory: '云仓同步', sales: '云仓同步', settings: '云仓设置' };
-  if (!titles[view]) return;
-  document.querySelectorAll('.view-tab').forEach(item => item.classList.toggle('active', item.dataset.view === view));
+  const wasRefund = currentWarehouseView === 'refund';
+  currentWarehouseView = view;
+  document.body.classList.toggle('refund-view-active', view === 'refund');
+  document.querySelectorAll('.view-tab').forEach(item => {
+    const active = item.dataset.view === view;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
   document.querySelectorAll('[data-view-panel]').forEach(panel => panel.classList.toggle('hidden', panel.dataset.viewPanel !== view));
   document.querySelector('.view-tabs').classList.remove('hidden');
-  document.querySelector('h1').textContent = titles[view];
-  document.querySelector('.subtitle').textContent = view === 'settings'
-    ? (managedWarehouse ? '管理菜鸟账号、同步计划与钉钉提醒；连接统一由工作台设置。' : '管理菜鸟账号、同步计划、多渠道通知和本机软件维护。')
-    : '采集、校验并通过已启用的通知渠道发送库存报告。';
+  if (view === 'refund') {
+    window.scrollTo(0, 0);
+    byId('refundDeskStatus').textContent = '正在读取销退单…';
+  }
+  if (wasRefund || view === 'refund') updateRefundDeskView();
   if (view !== 'settings') hideAllSecrets();
   if (view === 'inventory') loadInventory();
   if (view === 'sales') {
@@ -790,17 +826,6 @@ async function refreshLocalAccess() {
     revoke.addEventListener('click', async () => { try { await api.revokeAiCredential({id:credential.id,confirmed:true}); byId('aiCredentialToken').value = ''; await refreshLocalAccess(); } catch(error) { byId('localAccessMessage').textContent = error.message; } });
     row.append(label,revoke); byId('aiCredentialList').append(row);
   }
-}
-const refundDeskButton = byId('openRefundDesk');
-const hasRefundDesk = !managedWarehouse && location.protocol === 'file:' && typeof api.openRefundDesk === 'function';
-if (refundDeskButton && hasRefundDesk) {
-  refundDeskButton.classList.remove('hidden');
-  refundDeskButton.addEventListener('click', async () => {
-    refundDeskButton.disabled = true;
-    try { await api.openRefundDesk(); }
-    catch (error) { window.alert(`打开销退单工作台失败：${error.message}`); }
-    finally { refundDeskButton.disabled = false; }
-  });
 }
 byId('openWebHeader').classList.toggle('hidden', managedWarehouse || location.protocol !== 'file:');
 byId('openWebHeader').addEventListener('click',async()=>{

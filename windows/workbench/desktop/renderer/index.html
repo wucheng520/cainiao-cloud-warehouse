@@ -27,27 +27,22 @@
 </div>
   <main class="shell">
     <header class="hero">
-      <div class="hero-brand">
-        <img class="hero-logo" src="../assets/lingtu-icon.png" alt="灵兔云仓" width="72" height="72">
-        <div>
-        <p class="eyebrow">菜鸟云仓</p>
-        <h1>云仓同步</h1>
-        <p class="subtitle">采集云仓库存、查看库存与销售趋势。</p>
-        </div>
-      </div>
-      <div class="hero-actions" aria-label="页面导航">
+      <nav class="view-tabs" aria-label="页面导航">
+        <button class="view-tab active" type="button" data-view="dashboard" aria-current="page">运行概览</button>
+        <button class="view-tab" type="button" data-view="inventory">商品库存</button>
+        <button class="view-tab" type="button" data-view="sales">销售趋势</button>
+        <button class="view-tab hidden" type="button" data-view="refund" id="openRefundDesk">销退单</button>
+        <button class="view-tab" type="button" data-view="settings">云仓设置</button>
+      </nav>
+      <div class="hero-actions" aria-label="窗口操作">
         <button class="btn" id="openWebHeader" type="button" title="在默认浏览器中打开，与 APP 使用同一份云仓数据">打开网页版 ↗</button>
         <button class="btn" id="backHome" type="button">关闭云仓窗口</button>
       </div>
     </header>
+    <div class="hidden" data-view-panel="refund" id="refundDeskPanel">
+      <p id="refundDeskStatus" role="status"></p>
+    </div>
 
-    <nav class="view-tabs" aria-label="页面导航">
-      <button class="view-tab active" type="button" data-view="dashboard">运行概览</button>
-      <button class="view-tab" type="button" data-view="inventory">商品库存</button>
-      <button class="view-tab" type="button" data-view="sales">销售趋势</button>
-      <button class="btn hidden" type="button" id="openRefundDesk">销退单 ↗</button>
-      <button class="view-tab" type="button" data-view="settings">云仓设置</button>
-    </nav>
     <div data-view-panel="dashboard">
     <section class="summary-grid">
       <article class="summary-card"><span>运行状态</span><strong id="runState">空闲</strong></article>
