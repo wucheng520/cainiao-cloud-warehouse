@@ -2,7 +2,7 @@
 
 **简体中文（默认）** | [English](README.en.md)
 
-[**Releases · 下载安装包**](https://github.com/907609732/cainiao-inventory/releases)
+[**独立版三端安装 · 私有构建**](docs/standalone-app.md) · [历史发布](https://github.com/907609732/cainiao-inventory/releases)
 
 > **0.9.3、0.9.4 已撤回，请勿继续安装。** 旧包复用了电商工作台的安装身份，存在覆盖风险。已发生覆盖时不要直接运行旧卸载程序，应先备份并恢复工作台。
 

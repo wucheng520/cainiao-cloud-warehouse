@@ -129,9 +129,9 @@ test("CLI login requires an explicit browser confirmation", () => {
   assert.deepEqual(parseCliRequest(["login", "--confirm-open-browser"]), { command: "login", confirmed: true });
 });
 test("desktop repository link is fixed to the official GitHub repository", () => {
-  assert.equal(EXTERNAL_LINKS.repository, "https://github.com/907609732/cainiao-inventory");
+  assert.equal(EXTERNAL_LINKS.repository, "https://github.com/wucheng520/cainiao-cloud-warehouse");
   assert.equal(externalLink("repository"), EXTERNAL_LINKS.repository);
   assert.equal(externalLink("website"), "https://lttlt.top");
-  assert.equal(externalLink("releases"), "https://github.com/907609732/cainiao-inventory/releases");
+  assert.equal(externalLink("releases"), "https://github.com/wucheng520/cainiao-cloud-warehouse/actions");
   assert.throws(() => externalLink("unknown"), /不允许打开未知外部链接/);
 });

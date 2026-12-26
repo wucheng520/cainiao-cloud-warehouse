@@ -81,7 +81,7 @@ export async function createNasRuntime({dataDir,version=JSON.parse(fs.readFileSy
  case 'getUpdateState':case 'checkForUpdates':return {currentVersion:version,status:'idle',message:'请在飞牛应用中心或部署管理中更新独立应用'};
  case 'installUpdate':return {opened:false,message:'请在飞牛应用中心更新应用'};
  case 'openLogs':return {path:path.join(workspace,'logs'),message:'可通过飞牛文件管理查看日志目录'};case 'openData':return {path:workspace,message:'可通过飞牛文件管理查看独立数据目录'};
- case 'openWeb':return {url:'/'};case 'openRepository':case 'openWebsite':case 'openReleaseNotes':return {url:'https://github.com/907609732/cainiao-inventory'};
+ case 'openWeb':return {url:'/'};case 'openRepository':case 'openWebsite':case 'openReleaseNotes':return {url:'https://github.com/wucheng520/cainiao-cloud-warehouse'};
  default:throw Object.assign(Error('不支持的操作'),{code:'UNKNOWN_OPERATION'});
  }}catch(e){e.message=safe(e.message);throw e;}}
  return {identity:{...store.identity,version},dispatch,start:async()=>{closing=false;schedule();},close:async()=>{if(closed)return;closed=true;closing=true;clearTimeout(timer);queue=[];if(sendCompletion)await sendCompletion.catch(()=>{});if(child){child.nasStop();await stopChild(child);await completion;}daily.close();store.releaseOwner();},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setPublisher(fn){publisher=fn;},executeCli,storage:store};

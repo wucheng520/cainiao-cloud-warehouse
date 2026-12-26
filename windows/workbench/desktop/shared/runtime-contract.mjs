@@ -13,7 +13,7 @@ export function createRuntimeCapabilities({ version, packaged, executable, works
       packaged: Boolean(packaged),
       executable,
       source: {
-        repository: "https://github.com/907609732/cainiao-inventory",
+        repository: "https://github.com/wucheng520/cainiao-cloud-warehouse",
         root: String(sourceRoot || ""),
         editable: !packaged && Boolean(sourceRoot)
       },

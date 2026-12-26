@@ -150,6 +150,19 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 }
 
+function replenishmentQuantity(item) {
+  const demand = [item.near30DaysSales, item.monthlyOutbound]
+    .find(sales => Number.isFinite(sales) && sales > 0);
+  if (demand === undefined || !Number.isFinite(item.quantity)) return null;
+  return Math.max(0, Math.ceil(demand - item.quantity));
+}
+
+function bomSkuCell(sku) {
+  if (window.__CAINIAO_GATEWAY_PREFIX__ !== "/app/cainiao-warehouse") return sku;
+  const url = '/app/sku-bom-studio/?' + new URLSearchParams({ sku });
+  return gridjs.html('<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(sku) + '</a>');
+}
+
 function filteredInventoryItems() {
   const priority = { critical: 0, urgent: 1, warning: 2, ok: 3 };
   const days = item => Number.isFinite(item.sellableDays) ? item.sellableDays : Infinity;
@@ -158,6 +171,7 @@ function filteredInventoryItems() {
     || days(a) - days(b)
     || Number(a.quantity || 0) - Number(b.quantity || 0)
     || String(a.sku).localeCompare(String(b.sku), 'zh-CN'));
+  if (inventoryFilter === "replenish") return items.filter(item => replenishmentQuantity(item) > 0);
   if (inventoryFilter === "critical") return items.filter((item) => item.stockAlert.level === "critical");
   if (inventoryFilter === "alert") return items.filter((item) => item.stockAlert.level !== "ok");
   return items;
@@ -168,14 +182,17 @@ function renderInventoryGrid() {
     item.name,
     item.sku,
     `${item.quantity} / ${item.near30DaysSales || 0}`,
+    replenishmentQuantity(item),
     Number.isFinite(item.sellableDays) ? Math.round(item.sellableDays) : "—",
     item.stockAlert
   ]);
   const config = {
     columns: [
       { name: "货品名称", width: "320px" },
-      { name: "SKU", width: "180px" },
+      { name: "SKU", width: "180px", formatter: bomSkuCell },
       { name: "库存/销量", width: "140px" },
+      { name: "需要补货", width: "110px", formatter: cell => cell > 0
+        ? gridjs.html('<strong class="replenishment-quantity">' + cell + '</strong>') : cell ?? "—" },
       { name: "可售天数", width: "120px" },
       {
         name: "预警",
@@ -185,7 +202,7 @@ function renderInventoryGrid() {
       }
     ],
     data,
-    sort: { multiColumn: false, columns: [{ index: 4, direction: 1 }] },
+    sort: { multiColumn: false, columns: [{ index: 5, direction: 1 }] },
     search: true,
     pagination: { enabled: true, limit: 50, summary: true },
     language: {
@@ -757,7 +774,7 @@ window.addEventListener("resize", () => {
 });
 // Select the business page before any account or remote-service initialization.
 // A failed initialization must never reveal a second launcher homepage.
-navigateView('dashboard');
+navigateView(location.hash === '#inventory' ? 'inventory' : 'dashboard');
 load().catch((error) => appendLog({ line: `初始化失败：${error.message}` })).finally(() => byId("warehouseLoading")?.remove());
 
 // Credential management is available only through the authenticated local UI.
